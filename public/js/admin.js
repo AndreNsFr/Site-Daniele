@@ -1,0 +1,499 @@
+// Admin JavaScript
+document.addEventListener('DOMContentLoaded', () => {
+  // Modal handling
+  const modals = document.querySelectorAll('.modal');
+  
+  function openModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+      modal.hidden = false;
+      document.body.style.overflow = 'hidden';
+      const firstInput = modal.querySelector('input, select, textarea');
+      if (firstInput) setTimeout(() => firstInput.focus(), 100);
+    }
+  }
+  
+  function closeModal(modal) {
+    modal.hidden = true;
+    document.body.style.overflow = '';
+    const form = modal.querySelector('form');
+    if (form) form.reset();
+  }
+  
+  // Open modal buttons
+  document.querySelectorAll('[data-modal]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      openModal(btn.dataset.modal);
+    });
+  });
+  
+  // Close modal
+  document.querySelectorAll('.modal-close, .modal-overlay').forEach(el => {
+    el.addEventListener('click', (e) => {
+      const modal = e.target.closest('.modal');
+      if (modal) closeModal(modal);
+    });
+  });
+  
+  // ESC key closes modal
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal:not([hidden])').forEach(closeModal);
+    }
+  });
+  
+  // Serviço form
+  const servicoForm = document.getElementById('servico-form');
+  const servicoModal = document.getElementById('servico-modal');
+  
+  if (servicoForm && servicoModal) {
+    // Edit buttons
+    document.querySelectorAll('.action-item[data-action="edit"]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.id;
+        try {
+          const response = await fetch(`/admin/servicos/${id}`);
+          if (response.ok) {
+            const servico = await response.json();
+            populateServicoForm(servico);
+            openModal('servico-modal');
+          }
+        } catch (e) {
+          console.error('[admin] Erro ao carregar serviço:', e);
+        }
+      });
+    });
+    
+    // Activate/Deactivate
+    document.querySelectorAll('.action-item[data-action="activate"], .action-item[data-action="deactivate"]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+        const novoStatus = action === 'activate';
+        
+        try {
+          const response = await fetch(`/admin/servicos/${id}`, {
+            method: 'PATCH',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-Token': document.querySelector('input[name="_csrf"]')?.value || ''
+            },
+            body: JSON.stringify({ ativo: novoStatus })
+          });
+          
+          if (response.ok) {
+            location.reload();
+          }
+        } catch (e) {
+          console.error('[admin] Erro ao alterar status:', e);
+        }
+      });
+    });
+    
+    function populateServicoForm(servico) {
+      servicoForm.reset();
+      document.getElementById('servico-id').value = servico.id;
+      document.getElementById('servico-nome').value = servico.nome;
+      document.getElementById('servico-preco').value = servico.preco;
+      document.getElementById('servico-duracao').value = servico.duracao_minutos;
+      document.getElementById('servico-intervalo').value = servico.intervalo_minutos || 15;
+      document.getElementById('servico-descricao').value = servico.descricao || '';
+      document.getElementById('servico-ativo').checked = servico.ativo;
+      document.getElementById('servico-modal-title').textContent = 'Editar Serviço';
+    }
+    
+    servicoForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const id = document.getElementById('servico-id').value;
+      const data = {
+        nome: document.getElementById('servico-nome').value,
+        preco: parseFloat(document.getElementById('servico-preco').value),
+        duracao_minutos: parseInt(document.getElementById('servico-duracao').value, 10),
+        intervalo_minutos: parseInt(document.getElementById('servico-intervalo').value, 10) || 15,
+        descricao: document.getElementById('servico-descricao').value,
+        ativo: document.getElementById('servico-ativo').checked
+      };
+      
+      try {
+        const url = id ? `/admin/servicos/${id}` : '/admin/servicos';
+        const method = id ? 'PATCH' : 'POST';
+        
+        const response = await fetch(url, {
+          method,
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': document.querySelector('input[name="_csrf"]')?.value || ''
+          },
+          body: JSON.stringify(data)
+        });
+        
+        if (response.ok) {
+          closeModal(servicoModal);
+          location.reload();
+        } else {
+          const error = await response.json();
+          utils.showToast(error.mensagem || 'Erro ao salvar', 'error');
+        }
+      } catch (e) {
+        console.error('[admin] Erro ao salvar serviço:', e);
+        utils.showToast('Erro ao salvar serviço', 'error');
+      }
+    });
+  }
+  
+  // Bloqueio form
+  const bloqueioForm = document.getElementById('bloqueio-form');
+  const bloqueioModal = document.getElementById('bloqueio-modal');
+  
+  if (bloqueioForm && bloqueioModal) {
+    const tipoUnico = document.getElementById('tipo-unico');
+    const tipoRecorrente = document.getElementById('tipo-recorrente');
+    const campoDataUnica = document.getElementById('campo-data-unica');
+    const campoDiaSemana = document.getElementById('campo-dia-semana');
+    
+    function toggleTipo() {
+      if (tipoRecorrente.checked) {
+        campoDataUnica.classList.add('hidden');
+        campoDiaSemana.classList.remove('hidden');
+        document.getElementById('bloqueio-data').required = false;
+        document.getElementById('bloqueio-dia-semana').required = true;
+      } else {
+        campoDataUnica.classList.remove('hidden');
+        campoDiaSemana.classList.add('hidden');
+        document.getElementById('bloqueio-data').required = true;
+        document.getElementById('bloqueio-dia-semana').required = false;
+      }
+    }
+    
+    tipoUnico.addEventListener('change', toggleTipo);
+    tipoRecorrente.addEventListener('change', toggleTipo);
+    
+    document.querySelectorAll('.action-item[data-action="delete"]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.id;
+        if (!confirm('Tem certeza que deseja excluir este bloqueio?')) return;
+        
+        try {
+          const response = await fetch(`/admin/horarios/bloqueados/${id}`, {
+            method: 'DELETE',
+            headers: {
+              'X-CSRF-Token': document.querySelector('input[name="_csrf"]')?.value || ''
+            }
+          });
+          
+          if (response.ok) {
+            location.reload();
+          }
+        } catch (e) {
+          console.error('[admin] Erro ao excluir bloqueio:', e);
+        }
+      });
+    });
+    
+    bloqueioForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const data = {
+        motivo: document.getElementById('bloqueio-motivo').value,
+        recorrente: document.getElementById('tipo-recorrente').checked
+      };
+      
+      if (data.recorrente) {
+        data.dia_semana = parseInt(document.getElementById('bloqueio-dia-semana').value, 10);
+      } else {
+        data.data = document.getElementById('bloqueio-data').value;
+      }
+      
+      try {
+        const response = await fetch('/admin/horarios/bloqueados', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': document.querySelector('input[name="_csrf"]')?.value || ''
+          },
+          body: JSON.stringify(data)
+        });
+        
+        if (response.ok) {
+          closeModal(bloqueioModal);
+          location.reload();
+        } else {
+          const error = await response.json();
+          utils.showToast(error.mensagem || 'Erro ao salvar', 'error');
+        }
+      } catch (e) {
+        console.error('[admin] Erro ao salvar bloqueio:', e);
+        utils.showToast('Erro ao salvar bloqueio', 'error');
+      }
+    });
+  }
+  
+  // Agendamento edit modal
+  const editModal = document.getElementById('edit-modal');
+  const editForm = document.getElementById('edit-form');
+  
+  if (editForm && editModal) {
+    window.addEventListener('admin-action', (e) => {
+      const { action, id } = e.detail;
+      
+      if (action === 'edit' || action === 'conclude' || action === 'cancel' || action === 'confirm' || action === 'no-show') {
+        fetch(`/admin/agendamentos/${id}`)
+          .then(r => r.json())
+          .then(ag => {
+            if (ag) {
+              document.getElementById('edit-id').value = ag.id;
+              document.getElementById('edit-status').value = ag.status;
+              document.getElementById('edit-observacoes').value = ag.observacoes || '';
+              openModal('edit-modal');
+            }
+          });
+      }
+    });
+    
+    editForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const id = document.getElementById('edit-id').value;
+      const data = {
+        status: document.getElementById('edit-status').value,
+        observacoes: document.getElementById('edit-observacoes').value
+      };
+      
+      try {
+        const response = await fetch(`/admin/agendamentos/${id}`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': document.querySelector('input[name="_csrf"]')?.value || ''
+          },
+          body: JSON.stringify(data)
+        });
+        
+        if (response.ok) {
+          closeModal(editModal);
+          location.reload();
+        } else {
+          const error = await response.json();
+          utils.showToast(error.mensagem || 'Erro ao atualizar', 'error');
+        }
+      } catch (e) {
+        console.error('[admin] Erro ao atualizar agendamento:', e);
+        utils.showToast('Erro ao atualizar', 'error');
+      }
+    });
+  }
+  
+  // Feedback actions
+  window.addEventListener('admin-action', (e) => {
+    const { action, id } = e.detail;
+    
+    if (action === 'publish' || action === 'unpublish') {
+      const publicado = action === 'publish';
+      
+      fetch(`/admin/feedbacks/${id}/publicar`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': document.querySelector('input[name="_csrf"]')?.value || ''
+        },
+        body: JSON.stringify({ publicado })
+      })
+        .then(r => {
+          if (r.ok) location.reload();
+        })
+        .catch(e => console.error('[admin] Erro ao publicar feedback:', e));
+    }
+    
+    if (action === 'view') {
+      fetch(`/admin/feedbacks/${id}`)
+        .then(r => r.json())
+        .then(f => {
+          const content = document.getElementById('feedback-view-content');
+          if (content) {
+            content.innerHTML = `
+              <dl class="feedback-view">
+                <dt>Cliente</dt><dd>${f.nome_cliente}</dd>
+                <dt>Serviço</dt><dd>${f.servico_nome || '—'}</dd>
+                <dt>Data do atendimento</dt><dd>${f.data_agendamento || '—'}</dd>
+                <dt>Nota</dt><dd>
+                  <div class="rating-display">
+                    ${[1,2,3,4,5].map(i => `<svg class="star ${i <= f.nota ? 'filled' : ''}" viewBox="0 0 24 24" fill="${i <= f.nota ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`).join('')}
+                    <span class="rating-number">${f.nota}</span>
+                  </div>
+                </dd>
+                <dt>Comentário</dt><dd>${f.comentario || '(sem comentário)'}</dd>
+                <dt>Status</dt><dd><span class="status-badge ${f.publicado ? 'status-publicado' : 'status-pendente'}">${f.publicado ? 'Publicado' : 'Pendente'}</span></dd>
+                <dt>Criado em</dt><dd>${new Date(f.criado_em).toLocaleString('pt-BR')}</dd>
+                ${f.publicado_em ? `<dt>Publicado em</dt><dd>${new Date(f.publicado_em).toLocaleString('pt-BR')}</dd>` : ''}
+              </dl>
+            `;
+            openModal('feedback-view-modal');
+          }
+        });
+    }
+  });
+  
+  // Feedback form
+  const feedbackForm = document.getElementById('feedback-form');
+  const feedbackModal = document.getElementById('feedback-modal');
+  
+  if (feedbackForm && feedbackModal) {
+    feedbackForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const data = {
+        agendamento_id: parseInt(document.getElementById('feedback-agendamento').value, 10),
+        nome_cliente: document.getElementById('feedback-nome').value,
+        nota: parseInt(document.querySelector('input[name="nota"]:checked')?.value || '0', 10),
+        comentario: document.getElementById('feedback-comentario').value,
+        publicado: document.getElementById('feedback-publicado').checked
+      };
+      
+      try {
+        const response = await fetch('/admin/feedbacks', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': document.querySelector('input[name="_csrf"]')?.value || ''
+          },
+          body: JSON.stringify(data)
+        });
+        
+        if (response.ok) {
+          closeModal(feedbackModal);
+          location.reload();
+        } else {
+          const error = await response.json();
+          utils.showToast(error.mensagem || 'Erro ao salvar', 'error');
+        }
+      } catch (e) {
+        console.error('[admin] Erro ao salvar feedback:', e);
+        utils.showToast('Erro ao salvar feedback', 'error');
+      }
+    });
+  }
+  
+  // Horarios form
+  const horariosForm = document.getElementById('horarios-form');
+  if (horariosForm) {
+    horariosForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const formData = new FormData(horariosForm);
+      const updates = [];
+      
+      for (const [key, value] of formData.entries()) {
+        if (value !== '') {
+          updates.push(fetch(`/admin/configuracoes/${key}`, {
+            method: 'PATCH',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-Token': document.querySelector('input[name="_csrf"]')?.value || ''
+            },
+            body: JSON.stringify({ valor: value })
+          }));
+        }
+      }
+      
+      try {
+        await Promise.all(updates);
+        utils.showToast('Configurações salvas com sucesso', 'success');
+      } catch (e) {
+        console.error('[admin] Erro ao salvar configurações:', e);
+        utils.showToast('Erro ao salvar', 'error');
+      }
+    });
+  }
+  
+  // LGPD forms
+  const lgpdExportForm = document.getElementById('lgpd-export-form');
+  const lgpdDeleteForm = document.getElementById('lgpd-delete-form');
+  const lgpdResultModal = document.getElementById('lgpd-result-modal');
+  
+  if (lgpdExportForm) {
+    lgpdExportForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('lgpd-email-export').value;
+      
+      try {
+        const response = await fetch(`/admin/lgpd/exportar/${encodeURIComponent(email)}`);
+        const data = await response.json();
+        
+        const body = document.getElementById('lgpd-result-body');
+        if (body) {
+          body.innerHTML = `
+            <pre style="max-height: 400px; overflow: auto;">${JSON.stringify(data, null, 2)}</pre>
+            <p class="form-hint" style="margin-top: 1rem;">Total de agendamentos: ${data.agendamentos?.length || 0} | Feedbacks: ${data.feedbacks?.length || 0}</p>
+          `;
+        }
+        openModal('lgpd-result-modal');
+      } catch (e) {
+        console.error('[admin] Erro ao exportar:', e);
+        utils.showToast('Erro ao exportar dados', 'error');
+      }
+    });
+  }
+  
+  if (lgpdDeleteForm) {
+    lgpdDeleteForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('lgpd-email-delete').value;
+      
+      if (!confirm(`Tem certeza que deseja excluir TODOS os dados do e-mail ${email}? Esta ação é IRREVERSÍVEL.`)) return;
+      
+      try {
+        const response = await fetch(`/admin/lgpd/apagar/${encodeURIComponent(email)}`, {
+          method: 'DELETE',
+          headers: { 'X-CSRF-Token': document.querySelector('input[name="_csrf"]')?.value || '' }
+        });
+        const data = await response.json();
+        
+        const body = document.getElementById('lgpd-result-body');
+        if (body) {
+          body.innerHTML = `
+            <p class="flash flash-success">Dados excluídos com sucesso!</p>
+            <p>Agendamentos removidos: ${data.agendamentos_removidos}</p>
+            <p>Feedbacks removidos: ${data.feedbacks_removidos}</p>
+          `;
+        }
+        openModal('lgpd-result-modal');
+        lgpdDeleteForm.reset();
+      } catch (e) {
+        console.error('[admin] Erro ao excluir:', e);
+        utils.showToast('Erro ao excluir dados', 'error');
+      }
+    });
+  }
+  
+  // Config forms (email, ga4, studio)
+  document.querySelectorAll('#config-email-form, #config-ga4-form, #config-studio-form').forEach(form => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const formData = new FormData(form);
+      const updates = [];
+      
+      for (const [key, value] of formData.entries()) {
+        if (key === '_csrf') continue;
+        if (key === 'email_smtp_senha' && !value) continue;
+        updates.push(fetch(`/admin/configuracoes/${key}`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': document.querySelector('input[name="_csrf"]')?.value || ''
+          },
+          body: JSON.stringify({ valor: value })
+        }));
+      }
+      
+      try {
+        await Promise.all(updates);
+        utils.showToast('Configurações salvas', 'success');
+      } catch (e) {
+        console.error('[admin] Erro ao salvar:', e);
+        utils.showToast('Erro ao salvar', 'error');
+      }
+    });
+  });
+});

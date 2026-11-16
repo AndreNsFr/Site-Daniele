@@ -1,0 +1,38 @@
+<section class="admin-login">
+  <div class="container">
+    <div class="login-card">
+      <div class="login-header">
+        <svg class="login-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"/>
+          <path d="M12 6v6l4 2"/>
+        </svg>
+        <h1>Área Administrativa</h1>
+        <p>Studio Daniele Ferreira</p>
+      </div>
+      
+      <form id="login-form" action="/admin/login" method="POST" novalidate>
+              <%- include('../partials/csrf') %>
+              <%- include('../partials/flash') %>
+        
+              <div class="form-group">
+          <label for="usuario">Usuário</label>
+          <input type="text" id="usuario" name="usuario" required autocomplete="username" autofocus>
+        </div>
+        
+        <div class="form-group">
+          <label for="senha">Senha</label>
+          <input type="password" id="senha" name="senha" required autocomplete="current-password">
+        </div>
+        
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="login-btn">
+          <span class="btn-text">Entrar</span>
+          <span class="btn-loading" hidden>Entrando...</span>
+        </button>
+      </form>
+      
+      <div class="login-footer">
+        <p>Use as credenciais definidas nas variáveis de ambiente.</p>
+      </div>
+    </div>
+  </div>
+</section>

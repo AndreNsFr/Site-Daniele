@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Como foi sua experiência?</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; }
+    .container { background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .header { background: linear-gradient(135deg, #8B7355 0%, #C9B896 100%); color: #fff; padding: 30px 20px; text-align: center; }
+    .header h1 { margin: 0; font-size: 24px; font-weight: 600; }
+    .content { padding: 30px; }
+    .service-info { background: #F9FAFB; border-radius: 8px; padding: 20px; margin: 20px 0; text-align: center; }
+    .service-info h2 { margin: 0 0 10px; font-size: 18px; color: #111827; }
+    .service-info p { margin: 5px 0; color: #6B7280; }
+    .rating { text-align: center; margin: 30px 0; }
+    .rating a { display: inline-block; width: 50px; height: 50px; margin: 0 5px; border-radius: 8px; background: #F3F4F6; color: #374151; text-decoration: none; font-size: 24px; line-height: 50px; transition: all 0.2s; }
+    .rating a:hover { background: #FEF3C7; color: #F59E0B; transform: scale(1.05); }
+    .btn { display: inline-block; background: #8B7355; color: #fff; padding: 14px 28px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 16px; }
+    .btn:hover { background: #7A6448; }
+    .footer { text-align: center; padding: 20px; color: #9CA3AF; font-size: 12px; border-top: 1px solid #E5E7EB; }
+    .note { background: #FEF3C7; border: 1px solid #FDE68A; border-radius: 8px; padding: 15px; margin: 20px 0; color: #92400E; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Studio Daniele Ferreira</h1>
+    </div>
+    <div class="content">
+      <p>Olá, <strong><%= nome_cliente %></strong>!</p>
+      <p>Esperamos que você tenha adorado seu atendimento! Sua opinião é muito importante para nós e ajuda outras clientes a conhecerem nosso trabalho.</p>
+      
+      <div class="service-info">
+        <h2><%= servico_nome %></h2>
+        <p>Atendido em <%= new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }) %></p>
+      </div>
+      
+      <p>Como foi sua experiência? Avalie de 1 a 5 estrelas:</p>
+      
+      <div class="rating">
+        <a href="<%= link_feedback %>?nota=5" aria-label="5 estrelas - Excelente">★</a>
+        <a href="<%= link_feedback %>?nota=4" aria-label="4 estrelas - Muito bom">★</a>
+        <a href="<%= link_feedback %>?nota=3" aria-label="3 estrelas - Bom">★</a>
+        <a href="<%= link_feedback %>?nota=2" aria-label="2 estrelas - Regular">★</a>
+        <a href="<%= link_feedback %>?nota=1" aria-label="1 estrela - Ruim">★</a>
+      </div>
+      
+      <p style="text-align: center;">
+        <a href="<%= link_feedback %>" class="btn">Escrever avaliação completa</a>
+      </p>
+      
+      <div class="note">
+        <strong>💡 Dica:</strong> Ao clicar nas estrelas acima, você será direcionado para deixar um comentário opcional. Sua avaliação poderá ser publicada em nosso site (apenas seu primeiro nome será exibido).
+      </div>
+    </div>
+    <div class="footer">
+      <p><%= nome_estudio %></p>
+      <p>Este e-mail foi enviado porque você realizou um atendimento conosco recentemente.</p>
+      <p><a href="<%= app_url %>/avaliacoes" style="color: #9CA3AF;">Ver avaliações publicadas</a></p>
+    </div>
+  </div>
+</body>
+</html>

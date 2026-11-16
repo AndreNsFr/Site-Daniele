@@ -1,0 +1,27 @@
+<header class="site-header" role="banner">
+  <div class="container header-container">
+    <a href="/" class="logo" aria-label="Studio Daniele Ferreira - Início">
+      <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"/>
+        <path d="M12 6v6l4 2"/>
+      </svg>
+      <span class="logo-text">Studio Daniele Ferreira</span>
+    </a>
+    <nav class="main-nav" role="navigation" aria-label="Navegação principal">
+      <ul class="nav-list">
+        <li><a href="/" class="nav-link <%= path === '/' ? 'active' : '' %>">Início</a></li>
+        <li><a href="/servicos" class="nav-link <%= path.startsWith('/servicos') ? 'active' : '' %>">Serviços</a></li>
+        <li><a href="/avaliacoes" class="nav-link <%= path === '/avaliacoes' ? 'active' : '' %>">Avaliações</a></li>
+        <li><a href="#contato" class="nav-link">Contato</a></li>
+        <% if (session?.adminId) { %>
+        <li><a href="/admin" class="nav-link btn btn-primary">Painel Admin</a></li>
+        <% } else { %>
+        <li><a href="/admin/login" class="nav-link btn btn-outline">Admin</a></li>
+        <% } %>
+      </ul>
+    </nav>
+    <button class="mobile-menu-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Abrir menu">
+      <span class="hamburger"></span>
+    </button>
+  </div>
+</header>

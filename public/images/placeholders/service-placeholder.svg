@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#F5F3F0"/>
+  <text x="200" y="150" font-family="system-ui, sans-serif" font-size="16" fill="#8B7355" text-anchor="middle" dominant-baseline="middle">Studio Daniele Ferreira</text>
+  <text x="200" y="175" font-family="system-ui, sans-serif" font-size="12" fill="#999" text-anchor="middle" dominant-baseline="middle">Imagem do serviço</text>
+</svg>

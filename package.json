@@ -1,0 +1,61 @@
+{
+  "name": "studio-danielle-ferreira",
+  "version": "1.0.0",
+  "description": "Sistema de agendamento para Studio Daniele Ferreira - Lash Designer",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "migrate": "node scripts/migrate.js",
+    "seed": "node scripts/seed.js",
+    "dev:reset": "bash scripts/dev-reset.sh",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "NODE_OPTIONS='--max-old-space-size=4096' playwright test --workers=1",
+    "test:a11y": "vitest run tests/accessibility.test.js",
+    "lint": "eslint src --ext .js",
+    "format": "prettier --write \"src/**/*.js\" \"public/**/*.{js,css}\" \"views/**/*.ejs\""
+  },
+  "keywords": [
+    "lash-designer",
+    "agendamento",
+    "studio",
+    "beleza"
+  ],
+  "author": "Studio Daniele Ferreira",
+  "license": "MIT",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "better-sqlite3": "^9.6.0",
+    "compression": "^1.7.4",
+    "connect-pg-simple": "^10.0.0",
+    "cookie-parser": "^1.4.6",
+    "csurf": "^1.11.0",
+    "dotenv": "^18.0.10",
+    "ejs": "^3.1.10",
+    "express": "^4.19.2",
+    "express-ejs-layouts": "^2.5.1",
+    "express-rate-limit": "^7.4.0",
+    "express-session": "^1.18.0",
+    "helmet": "^7.1.0",
+    "node-cron": "^3.0.3",
+    "nodemailer": "^6.9.14",
+    "pg": "^8.12.0",
+    "sql.js": "^1.16.0",
+    "winston": "^3.13.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.45.3",
+    "eslint": "^9.8.0",
+    "prettier": "^3.3.3",
+    "vitest": "^2.0.5"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "allowScripts": {
+    "better-sqlite3@9.6.0": true,
+    "bcrypt@6.0.0": true
+  }
+}

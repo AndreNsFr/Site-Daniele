@@ -1,0 +1,68 @@
+<section class="page-header">
+  <div class="container">
+    <h1>Avaliações de Clientes</h1>
+    <p>O que nossas clientes dizem sobre nossos serviços.</p>
+  </div>
+</section>
+
+<section class="reviews">
+  <div class="container">
+    <% if (dados && dados.length > 0) { %>
+    <div class="reviews-grid">
+      <% dados.forEach(feedback => { %>
+      <article class="review-card">
+        <div class="review-header">
+          <div class="review-author">
+            <div class="author-avatar" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+            </div>
+            <div class="author-info">
+              <h4><%= feedback.nome_cliente %></h4>
+              <div class="review-rating" aria-label="Avaliação: <%= feedback.nota %> de 5 estrelas">
+                <% for (let i = 1; i <= 5; i++) { %>
+                <svg class="star <%= i <= feedback.nota ? 'filled' : '' %>" viewBox="0 0 24 24" fill="<%= i <= feedback.nota ? 'currentColor' : 'none' %>" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                </svg>
+                <% } %>
+              </div>
+            </div>
+          </div>
+          <time class="review-date" datetime="<%= feedback.publicado_em %>">
+            <%= new Date(feedback.publicado_em).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }) %>
+          </time>
+        </div>
+        <% if (feedback.servico_nome) { %>
+        <p class="review-service"><strong>Serviço:</strong> <%= feedback.servico_nome %></p>
+        <% } %>
+        <blockquote class="review-content">
+          <p><%= feedback.comentario %></p>
+        </blockquote>
+      </article>
+      <% }) %>
+    </div>
+    
+    <% if (paginacao.total_paginas > 1) { %>
+    <nav class="pagination" aria-label="Paginação das avaliações">
+      <% if (paginacao.pagina > 1) { %>
+      <a href="/avaliacoes?pagina=<%= paginacao.pagina - 1 %>" class="btn btn-outline">Anterior</a>
+      <% } %>
+      <span class="pagination-info">Página <%= paginacao.pagina %> de <%= paginacao.total_paginas %></span>
+      <% if (paginacao.pagina < paginacao.total_paginas) { %>
+      <a href="/avaliacoes?pagina=<%= paginacao.pagina + 1 %>" class="btn btn-outline">Próxima</a>
+      <% } %>
+    </nav>
+    <% } %>
+    <% } else { %>
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+      </svg>
+      <h3>Nenhuma avaliação publicada</h3>
+      <p>Seja a primeira a avaliar nossos serviços!</p>
+    </div>
+    <% } %>
+  </div>
+</section>

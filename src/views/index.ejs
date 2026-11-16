@@ -1,0 +1,86 @@
+<section class="hero" aria-labelledby="hero-title">
+  <div class="container">
+    <div class="hero-content">
+      <h1 id="hero-title" class="hero-title">Studio Daniele Ferreira</h1>
+      <p class="hero-subtitle">Extensão de cílios e lash designer com excelência, cuidado e beleza natural.</p>
+      <div class="hero-actions">
+        <a href="/servicos" class="btn btn-primary btn-lg">Ver Serviços e Agendar</a>
+        <a href="#contato" class="btn btn-outline btn-lg">Entrar em Contato</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="features" aria-labelledby="features-title">
+  <div class="container">
+    <h2 id="features-title" class="section-title">Por que escolher nosso studio?</h2>
+    <div class="features-grid">
+      <article class="feature-card">
+        <div class="feature-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <h3>Profissionalismo</h3>
+        <p>Atendimento especializado com técnicas atualizadas e produtos de alta qualidade.</p>
+      </article>
+      <article class="feature-card">
+        <div class="feature-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+        </div>
+        <h3>Cuidado e Segurança</h3>
+        <p>Procedimentos seguros, higiene rigorosa e produtos hipoalergênicos.</p>
+      </article>
+      <article class="feature-card">
+        <div class="feature-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+          </svg>
+        </div>
+        <h3>Agendamento Online</h3>
+        <p>Reserve seu horário de forma rápida e prática, 24 horas por dia.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="services-preview" aria-labelledby="services-preview-title">
+  <div class="container">
+    <header class="section-header">
+      <h2 id="services-preview-title" class="section-title">Nossos Serviços</h2>
+      <a href="/servicos" class="btn btn-outline">Ver todos os serviços</a>
+    </header>
+    <div class="services-grid">
+      <% servicos.slice(0, 3).forEach(servico => { %>
+      <article class="service-card">
+        <div class="service-image">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"/>
+            <path d="M12 6v6l4 2"/>
+          </svg>
+        </div>
+        <div class="service-content">
+          <h3><%= servico.nome %></h3>
+          <p class="service-price"><%= servico.preco.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %></p>
+          <p class="service-duration"><%= servico.duracao_minutos %> min</p>
+          <a href="/servicos/<%= servico.id %>" class="btn btn-primary">Agendar</a>
+        </div>
+      </article>
+      <% }) %>
+      <% if (servicos.length === 0) { %>
+      <p class="no-services">Nenhum serviço cadastrado no momento.</p>
+      <% } %>
+    </div>
+  </div>
+</section>
+
+<section class="cta" aria-labelledby="cta-title">
+  <div class="container">
+    <h2 id="cta-title">Pronta para realçar sua beleza?</h2>
+    <p>Agende seu horário agora e venha conhecer nosso trabalho.</p>
+    <a href="/servicos" class="btn btn-primary btn-lg">Agendar Agora</a>
+  </div>
+</section>

@@ -1,0 +1,133 @@
+/* Additional form styles */
+.form-group label { display: block; margin-bottom: var(--space-2); font-weight: var(--font-weight-medium); color: var(--color-text-primary); }
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-base);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(139, 115, 85, 0.2);
+}
+
+.form-group input::placeholder,
+.form-group textarea::placeholder { color: var(--color-text-muted); }
+
+.form-group input[disabled],
+.form-group select[disabled],
+.form-group textarea[disabled] {
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.form-group input.input-error,
+.form-group select.input-error,
+.form-group textarea.input-error { border-color: var(--color-error); }
+
+.form-error {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--color-error);
+}
+
+.form-hint {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* Select styling */
+.form-group select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right var(--space-3) center; padding-right: var(--space-10); }
+
+/* Textarea */
+.form-group textarea { resize: vertical; min-height: 100px; }
+
+/* Radio/Checkbox custom */
+.radio-group, .checkbox-group { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+.radio-label, .checkbox-label { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; }
+
+.radio-label input, .checkbox-label input { accent-color: var(--color-primary); width: 18px; height: 18px; }
+
+/* File input */
+.form-group input[type="file"] { padding: var(--space-2); }
+
+/* Range input */
+.form-group input[type="range"] { padding: 0; }
+
+/* Validation states */
+.form-group.has-error input,
+.form-group.has-error select,
+.form-group.has-error textarea { border-color: var(--color-error); }
+
+.form-group.has-success input,
+.form-group.has-success select,
+.form-group.has-success textarea { border-color: var(--color-success); }
+
+/* Floating label (optional enhancement) */
+.form-floating { position: relative; }
+
+.form-floating label {
+  position: absolute;
+  top: 50%;
+  left: var(--space-4);
+  transform: translateY(-50%);
+  color: var(--color-text-muted);
+  pointer-events: none;
+  transition: all var(--transition-fast);
+  font-size: var(--font-size-base);
+}
+
+.form-floating input:focus + label,
+.form-floating input:not(:placeholder-shown) + label,
+.form-floating select:focus + label,
+.form-floating textarea:focus + label,
+.form-floating select:not([value=""]) + label,
+.form-floating textarea:not(:placeholder-shown) + label {
+  top: var(--space-2);
+  left: var(--space-3);
+  font-size: var(--font-size-xs);
+  color: var(--color-primary);
+  background: var(--color-surface);
+  padding: 0 var(--space-1);
+}
+
+/* Date/Time specific */
+.form-group input[type="date"],
+.form-group input[type="time"] { padding: var(--space-3) var(--space-4); }
+
+/* Number input spinners */
+.form-group input[type="number"]::-webkit-inner-spin-button,
+.form-group input[type="number"]::-webkit-outer-spin-button { opacity: 1; }
+
+/* Search input */
+.search-input { position: relative; }
+
+.search-input input { padding-left: var(--space-10); }
+
+.search-input::before {
+  content: '';
+  position: absolute;
+  left: var(--space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='M21 21l-4.35-4.35'/%3E%3C/svg%3E");
+  pointer-events: none;
+}

@@ -1,0 +1,80 @@
+<section class="page-header">
+  <div class="container">
+    <h1>Agendamento Confirmado</h1>
+    <p class="confirmation-badge">Seu horário foi reservado com sucesso!</p>
+  </div>
+</section>
+
+<section class="confirmation-detail">
+  <div class="container">
+    <div class="confirmation-card">
+      <div class="confirmation-header">
+        <svg class="success-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+        <h2>Agendamento Confirmado</h2>
+        <p>Um e-mail de confirmação foi enviado para <strong><%= agendamento.email_cliente %></strong></p>
+      </div>
+      
+      <dl class="confirmation-details">
+        <div class="detail-row">
+          <dt>Código do agendamento</dt>
+          <dd>#<%= agendamento.id.toString().padStart(6, '0') %></dd>
+        </div>
+        <div class="detail-row">
+          <dt>Serviço</dt>
+          <dd><%= agendamento.servico_nome %></dd>
+        </div>
+        <div class="detail-row">
+          <dt>Data</dt>
+          <dd><%= agendamento.data_agendamento %> (<%= agendamento.data_agendamento %>)</dd>
+        </div>
+        <div class="detail-row">
+          <dt>Horário</dt>
+          <dd><%= agendamento.hora_agendamento %></dd>
+        </div>
+        <div class="detail-row">
+          <dt>Duração</dt>
+          <dd><%= agendamento.duracao_minutos %> minutos</dd>
+        </div>
+        <div class="detail-row">
+          <dt>Valor</dt>
+          <dd><%= agendamento.servico_preco.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) %></dd>
+        </div>
+        <div class="detail-row">
+          <dt>Cliente</dt>
+          <dd><%= agendamento.nome_cliente %></dd>
+        </div>
+        <div class="detail-row">
+          <dt>Telefone</dt>
+          <dd><%= agendamento.telefone_cliente %></dd>
+        </div>
+        <div class="detail-row">
+          <dt>E-mail</dt>
+          <dd><%= agendamento.email_cliente %></dd>
+        </div>
+        <% if (agendamento.observacoes) { %>
+        <div class="detail-row">
+          <dt>Observações</dt>
+          <dd><%= agendamento.observacoes %></dd>
+        </div>
+        <% } %>
+      </dl>
+      
+      <div class="confirmation-actions">
+        <a href="/" class="btn btn-primary">Voltar ao início</a>
+        <a href="/servicos" class="btn btn-outline">Ver outros serviços</a>
+      </div>
+      
+      <div class="confirmation-notes">
+        <h3>Informações importantes</h3>
+        <ul>
+          <li>Chegue com 10 minutos de antecedência.</li>
+          <li>Caso precise cancelar ou reagendar, entre em contato conosco.</li>
+          <li>Após o atendimento, você receberá um e-mail solicitando sua avaliação.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>

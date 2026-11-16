@@ -1,0 +1,172 @@
+<section class="admin-header">
+  <div class="container">
+    <div class="header-content">
+      <h1>Horários e Bloqueios</h1>
+      <a href="/admin" class="btn btn-outline">← Dashboard</a>
+    </div>
+  </div>
+</section>
+
+<section class="admin-content">
+  <div class="container">
+    <div class="admin-section">
+      <h2>Horários de Funcionamento</h2>
+      <p class="section-description">Configure os horários padrão de atendimento. Deixe em branco para indicar que não abre naquele dia.</p>
+      
+      <form id="horarios-form" class="horarios-form" novalidate>
+        <%- include('../partials/csrf') %>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Segunda a Sexta</label>
+            <div class="horario-inputs">
+              <input type="time" name="horario_abertura_seg_sex" value="<%= config.horario_abertura_seg_sex || '' %>" placeholder="Abertura">
+              <span>até</span>
+              <input type="time" name="horario_fechamento_seg_sex" value="<%= config.horario_fechamento_seg_sex || '' %>" placeholder="Fechamento">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Sábado</label>
+            <div class="horario-inputs">
+              <input type="time" name="horario_abertura_sab" value="<%= config.horario_abertura_sab || '' %>" placeholder="Abertura">
+              <span>até</span>
+              <input type="time" name="horario_fechamento_sab" value="<%= config.horario_fechamento_sab || '' %>" placeholder="Fechamento">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Domingo</label>
+            <div class="horario-inputs">
+              <input type="time" name="horario_abertura_dom" value="<%= config.horario_abertura_dom || '' %>" placeholder="Abertura">
+              <span>até</span>
+              <input type="time" name="horario_fechamento_dom" value="<%= config.horario_fechamento_dom || '' %>" placeholder="Fechamento">
+            </div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="intervalo_padrao_minutos">Intervalo padrão entre atendimentos (min)</label>
+            <input type="number" id="intervalo_padrao_minutos" name="intervalo_padrao_minutos" value="<%= config.intervalo_padrao_minutos || 15 %>" min="0" max="60">
+          </div>
+          <div class="form-group">
+            <label for="antecedencia_maxima_dias">Antecedência máxima para agendamento (dias)</label>
+            <input type="number" id="antecedencia_maxima_dias" name="antecedencia_maxima_dias" value="<%= config.antecedencia_maxima_dias || 90 %>" min="1" max="365">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Salvar Horários</button>
+      </form>
+    </div>
+    
+    <div class="admin-section">
+      <div class="section-header">
+        <h2>Datas Bloqueadas</h2>
+        <button class="btn btn-primary" id="btn-novo-bloqueio">Adicionar Bloqueio</button>
+      </div>
+      
+      <% if (bloqueados && bloqueados.length > 0) { %>
+      <div class="table-container">
+        <table class="admin-table" role="table">
+          <thead>
+            <tr>
+              <th>Tipo</th>
+              <th>Data / Dia</th>
+              <th>Motivo</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% bloqueados.forEach(b => { %>
+            <tr data-id="<%= b.id %>">
+              <td>
+                <span class="badge <%= b.recorrente ? 'badge-recorrente' : 'badge-unico' %>">
+                  <%= b.recorrente ? 'Recorrente' : 'Única' %>
+                </span>
+              </td>
+              <td>
+                <% if (b.recorrente) { %>
+                <span class="dia-semana"><%= ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][b.dia_semana] %></span>
+                <% } else { %>
+                <time><%= b.data %></time>
+                <% } %>
+              </td>
+              <td><%= b.motivo %></td>
+              <td>
+                <button class="btn-action btn-delete" data-action="delete" data-id="<%= b.id %>" aria-label="Excluir bloqueio">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                  </svg>
+                </button>
+              </td>
+            </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <% } else { %>
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/>
+          <line x1="8" y1="2" x2="8" y2="6"/>
+          <line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        <h3>Nenhuma data bloqueada</h3>
+        <p>Adicione feriados, férias ou dias de manutenção.</p>
+      </div>
+      <% } %>
+    </div>
+  </div>
+</section>
+
+<div class="modal" id="bloqueio-modal" hidden role="dialog" aria-labelledby="bloqueio-modal-title" aria-modal="true">
+  <div class="modal-overlay"></div>
+  <div class="modal-content">
+    <header class="modal-header">
+      <h2 id="bloqueio-modal-title">Nova Data Bloqueada</h2>
+      <button class="modal-close" aria-label="Fechar">&times;</button>
+    </header>
+    <form id="bloqueio-form" novalidate>
+      <%- include('../partials/csrf') %>
+      <input type="hidden" name="bloqueio_id" id="bloqueio-id">
+      
+      <div class="form-group">
+        <label>
+          <input type="radio" name="recorrente" value="false" id="tipo-unico" checked>
+          <span>Data única</span>
+        </label>
+        <label>
+          <input type="radio" name="recorrente" value="true" id="tipo-recorrente">
+          <span>Recorrente (semanal)</span>
+        </label>
+      </div>
+      
+      <div class="form-group" id="campo-data-unica">
+        <label for="bloqueio-data">Data *</label>
+        <input type="date" id="bloqueio-data" name="data" required min="<%= new Date().toISOString().split('T')[0] %>">
+      </div>
+      
+      <div class="form-group hidden" id="campo-dia-semana">
+        <label for="bloqueio-dia-semana">Dia da semana *</label>
+        <select id="bloqueio-dia-semana" name="dia_semana" required>
+          <option value="">Selecione</option>
+          <option value="0">Domingo</option>
+          <option value="1">Segunda-feira</option>
+          <option value="2">Terça-feira</option>
+          <option value="3">Quarta-feira</option>
+          <option value="4">Quinta-feira</option>
+          <option value="5">Sexta-feira</option>
+          <option value="6">Sábado</option>
+        </select>
+      </div>
+      
+      <div class="form-group">
+        <label for="bloqueio-motivo">Motivo *</label>
+        <input type="text" id="bloqueio-motivo" name="motivo" required maxlength="200" placeholder="Ex: Feriado, Férias, Manutenção">
+      </div>
+      
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline modal-close">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>

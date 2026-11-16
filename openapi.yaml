@@ -1,0 +1,857 @@
+openapi: 3.1.0
+info:
+  title: Studio Daniele Ferreira API
+  version: 1.0.0
+  description: API para agendamento de serviços de lash designer
+  contact:
+    name: Studio Daniele Ferreira
+    email: contato@studio.com
+servers:
+  - url: http://localhost:3000
+    description: Desenvolvimento local
+  - url: https://studio.example.com
+    description: Produção
+
+tags:
+  - name: Publico
+    description: Endpoints públicos (cliente final)
+  - name: Admin
+    description: Endpoints administrativos (requer autenticação)
+  - name: Disponibilidade
+    description: Consulta de horários livres
+
+components:
+  securitySchemes:
+    SessionAuth:
+      type: apiKey
+      in: cookie
+      name: connect.sid
+      description: Cookie de sessão express-session
+
+  schemas:
+    Erro:
+      type: object
+      properties:
+        erro:
+          type: string
+        mensagem:
+          type: string
+        detalhes:
+          type: array
+          items:
+            type: object
+      required: [erro, mensagem]
+
+    Paginacao:
+      type: object
+      properties:
+        pagina:
+          type: integer
+          minimum: 1
+        por_pagina:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+        total_paginas:
+          type: integer
+
+    Servico:
+      type: object
+      properties:
+        id:
+          type: integer
+        nome:
+          type: string
+        descricao:
+          type: string
+        preco:
+          type: number
+          format: decimal
+        duracao_minutos:
+          type: integer
+        intervalo_minutos:
+          type: integer
+        ativo:
+          type: boolean
+        criado_em:
+          type: string
+          format: date-time
+        atualizado_em:
+          type: string
+          format: date-time
+      required: [id, nome, preco, duracao_minutos, ativo]
+
+    ServicoInput:
+      type: object
+      properties:
+        nome:
+          type: string
+          minLength: 2
+          maxLength: 100
+        descricao:
+          type: string
+          maxLength: 2000
+        preco:
+          type: number
+          format: decimal
+          minimum: 0.01
+        duracao_minutos:
+          type: integer
+          minimum: 15
+          maximum: 480
+        intervalo_minutos:
+          type: integer
+          minimum: 0
+          maximum: 60
+        ativo:
+          type: boolean
+      required: [nome, preco, duracao_minutos]
+
+    ServicoLista:
+      type: object
+      properties:
+        dados:
+          type: array
+          items:
+            $ref: '#/components/schemas/Servico'
+        paginacao:
+          $ref: '#/components/schemas/Paginacao'
+
+    Agendamento:
+      type: object
+      properties:
+        id:
+          type: integer
+        servico_id:
+          type: integer
+        nome_cliente:
+          type: string
+        telefone_cliente:
+          type: string
+        email_cliente:
+          type: string
+          format: email
+        data_agendamento:
+          type: string
+          format: date
+        hora_agendamento:
+          type: string
+          pattern: '^([01]\d|2[0-3]):([0-5]\d)$'
+        status:
+          type: string
+          enum: [confirmado, cancelado, concluido, nao_compareceu]
+        observacoes:
+          type: string
+        criado_em:
+          type: string
+          format: date-time
+        confirmado_em:
+          type: string
+          format: date-time
+        cancelado_em:
+          type: string
+          format: date-time
+      required: [id, servico_id, nome_cliente, telefone_cliente, email_cliente, data_agendamento, hora_agendamento, status]
+
+    AgendamentoCriar:
+      type: object
+      properties:
+        servico_id:
+          type: integer
+        nome_cliente:
+          type: string
+          minLength: 2
+          maxLength: 150
+        telefone_cliente:
+          type: string
+          pattern: '^\(?\d{2}\)?\s?9?\d{4}-?\d{4}$'
+        email_cliente:
+          type: string
+          format: email
+        data_agendamento:
+          type: string
+          format: date
+        hora_agendamento:
+          type: string
+          pattern: '^([01]\d|2[0-3]):([0-5]\d)$'
+        observacoes:
+          type: string
+          maxLength: 1000
+      required: [servico_id, nome_cliente, telefone_cliente, email_cliente, data_agendamento, hora_agendamento]
+
+    AgendamentoAtualizar:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [confirmado, cancelado, concluido, nao_compareceu]
+        observacoes:
+          type: string
+          maxLength: 1000
+      required: [status]
+
+    AgendamentoLista:
+      type: object
+      properties:
+        dados:
+          type: array
+          items:
+            $ref: '#/components/schemas/Agendamento'
+        paginacao:
+          $ref: '#/components/schemas/Paginacao'
+
+    SlotDisponivel:
+      type: object
+      properties:
+        hora:
+          type: string
+          pattern: '^([01]\d|2[0-3]):([0-5]\d)$'
+        disponivel:
+          type: boolean
+
+    DisponibilidadeResponse:
+      type: object
+      properties:
+        data:
+          type: string
+          format: date
+        servico_id:
+          type: integer
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlotDisponivel'
+
+    DataBloqueada:
+      type: object
+      properties:
+        id:
+          type: integer
+        data:
+          type: string
+          format: date
+        motivo:
+          type: string
+        recorrente:
+          type: boolean
+        dia_semana:
+          type: integer
+          minimum: 0
+          maximum: 6
+        criado_em:
+          type: string
+          format: date-time
+      required: [id, motivo, recorrente]
+
+    DataBloqueadaInput:
+      type: object
+      properties:
+        data:
+          type: string
+          format: date
+        motivo:
+          type: string
+          minLength: 2
+          maxLength: 200
+        recorrente:
+          type: boolean
+        dia_semana:
+          type: integer
+          minimum: 0
+          maximum: 6
+      required: [motivo, recorrente]
+
+    Feedback:
+      type: object
+      properties:
+        id:
+          type: integer
+        agendamento_id:
+          type: integer
+        nome_cliente:
+          type: string
+        nota:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comentario:
+          type: string
+        publicado:
+          type: boolean
+        criado_em:
+          type: string
+          format: date-time
+        publicado_em:
+          type: string
+          format: date-time
+      required: [id, agendamento_id, nome_cliente, nota, publicado]
+
+    FeedbackInput:
+      type: object
+      properties:
+        agendamento_id:
+          type: integer
+        nome_cliente:
+          type: string
+          minLength: 2
+          maxLength: 150
+        nota:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comentario:
+          type: string
+          maxLength: 2000
+        publicado:
+          type: boolean
+      required: [agendamento_id, nome_cliente, nota]
+
+    Configuracao:
+      type: object
+      properties:
+        chave:
+          type: string
+        valor:
+          type: string
+        descricao:
+          type: string
+
+    ConfiguracaoInput:
+      type: object
+      properties:
+        valor:
+          type: string
+      required: [valor]
+
+    LoginInput:
+      type: object
+      properties:
+        usuario:
+          type: string
+        senha:
+          type: string
+      required: [usuario, senha]
+
+    LoginResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        usuario:
+          type: string
+
+paths:
+  /servicos:
+    get:
+      tags: [Publico]
+      summary: Lista serviços ativos
+      parameters:
+        - name: pagina
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: por_pagina
+          in: query
+          schema: { type: integer, default: 20 }
+      responses:
+        '200':
+          description: Lista de serviços
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServicoLista' }
+
+  /servicos/{id}:
+    get:
+      tags: [Publico]
+      summary: Detalhe de um serviço
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Serviço encontrado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Servico' }
+        '404':
+          description: Serviço não encontrado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erro' }
+
+  /agendamentos:
+    post:
+      tags: [Publico]
+      summary: Cria novo agendamento (confirmação automática)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AgendamentoCriar' }
+      responses:
+        '201':
+          description: Agendamento criado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  status:
+                    type: string
+                  mensagem:
+                    type: string
+        '400':
+          description: Dados inválidos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erro' }
+        '409':
+          description: Conflito de horário ou data indisponível
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erro' }
+
+  /agendamentos/{id}/confirmacao:
+    get:
+      tags: [Publico]
+      summary: Página de confirmação (SSR)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: HTML da confirmação
+          content:
+            text/html:
+              schema: { type: string }
+        '404':
+          description: Agendamento não encontrado
+
+  /api/disponibilidade:
+    post:
+      tags: [Disponibilidade]
+      summary: Retorna horários livres para uma data/serviço
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: string
+                  format: date
+                servico_id:
+                  type: integer
+              required: [data, servico_id]
+      responses:
+        '200':
+          description: Slots disponíveis
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DisponibilidadeResponse' }
+        '400':
+          description: Parâmetros inválidos
+        '404':
+          description: Serviço não encontrado
+
+  /avaliacoes:
+    get:
+      tags: [Publico]
+      summary: Lista feedbacks publicados
+      parameters:
+        - name: pagina
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: por_pagina
+          in: query
+          schema: { type: integer, default: 10 }
+      responses:
+        '200':
+          description: Feedbacks publicados
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dados:
+                    type: array
+                    items: { $ref: '#/components/schemas/Feedback' }
+                  paginacao:
+                    $ref: '#/components/schemas/Paginacao'
+
+  /admin/login:
+    post:
+      tags: [Admin]
+      summary: Login do administrador
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginInput' }
+      responses:
+        '200':
+          description: Login realizado (cookie de sessão definido)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResponse' }
+        '401':
+          description: Credenciais inválidas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erro' }
+
+  /admin/logout:
+    post:
+      tags: [Admin]
+      summary: Logout (invalida sessão)
+      security: [{ SessionAuth: [] }]
+      responses:
+        '200':
+          description: Logout realizado
+
+  /admin/dashboard:
+    get:
+      tags: [Admin]
+      summary: Resumo do dia/semana
+      security: [{ SessionAuth: [] }]
+      responses:
+        '200':
+          description: Dados do dashboard
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  hoje:
+                    type: object
+                    properties:
+                      total: { type: integer }
+                      confirmados: { type: integer }
+                      concluidos: { type: integer }
+                  semana:
+                    type: object
+                    properties:
+                      total: { type: integer }
+                      por_status:
+                        type: object
+                        additionalProperties: { type: integer }
+
+  /admin/agendamentos:
+    get:
+      tags: [Admin]
+      summary: Lista agendamentos com filtros
+      security: [{ SessionAuth: [] }]
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [confirmado, cancelado, concluido, nao_compareceu] }
+        - name: data_inicio
+          in: query
+          schema: { type: string, format: date }
+        - name: data_fim
+          in: query
+          schema: { type: string, format: date }
+        - name: servico_id
+          in: query
+          schema: { type: integer }
+        - name: pagina
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: por_pagina
+          in: query
+          schema: { type: integer, default: 20 }
+      responses:
+        '200':
+          description: Lista paginada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AgendamentoLista' }
+
+  /admin/agendamentos/{id}:
+    patch:
+      tags: [Admin]
+      summary: Atualiza status/observações do agendamento
+      security: [{ SessionAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AgendamentoAtualizar' }
+      responses:
+        '200':
+          description: Atualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Agendamento' }
+        '404':
+          description: Não encontrado
+
+  /admin/servicos:
+    get:
+      tags: [Admin]
+      summary: Lista todos os serviços (inclui inativos)
+      security: [{ SessionAuth: [] }]
+      responses:
+        '200':
+          description: Lista completa
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dados:
+                    type: array
+                    items: { $ref: '#/components/schemas/Servico' }
+
+    post:
+      tags: [Admin]
+      summary: Cria novo serviço
+      security: [{ SessionAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ServicoInput' }
+      responses:
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Servico' }
+
+  /admin/servicos/{id}:
+    patch:
+      tags: [Admin]
+      summary: Atualiza serviço
+      security: [{ SessionAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ServicoInput' }
+      responses:
+        '200':
+          description: Atualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Servico' }
+
+    delete:
+      tags: [Admin]
+      summary: Desativa serviço (soft delete)
+      security: [{ SessionAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Desativado
+
+  /admin/horarios/bloqueados:
+    get:
+      tags: [Admin]
+      summary: Lista datas bloqueadas
+      security: [{ SessionAuth: [] }]
+      responses:
+        '200':
+          description: Lista
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dados:
+                    type: array
+                    items: { $ref: '#/components/schemas/DataBloqueada' }
+
+    post:
+      tags: [Admin]
+      summary: Adiciona data bloqueada
+      security: [{ SessionAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DataBloqueadaInput' }
+      responses:
+        '201':
+          description: Criada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DataBloqueada' }
+
+  /admin/horarios/bloqueados/{id}:
+    delete:
+      tags: [Admin]
+      summary: Remove data bloqueada
+      security: [{ SessionAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Removida
+
+  /admin/feedbacks:
+    get:
+      tags: [Admin]
+      summary: Lista todos os feedbacks
+      security: [{ SessionAuth: [] }]
+      responses:
+        '200':
+          description: Lista
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dados:
+                    type: array
+                    items: { $ref: '#/components/schemas/Feedback' }
+
+    post:
+      tags: [Admin]
+      summary: Cadastra feedback manual
+      security: [{ SessionAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FeedbackInput' }
+      responses:
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Feedback' }
+
+  /admin/feedbacks/{id}/publicar:
+    patch:
+      tags: [Admin]
+      summary: Publica/despublica feedback
+      security: [{ SessionAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                publicado:
+                  type: boolean
+              required: [publicado]
+      responses:
+        '200':
+          description: Atualizado
+
+  /admin/configuracoes:
+    get:
+      tags: [Admin]
+      summary: Lista todas as configurações
+      security: [{ SessionAuth: [] }]
+      responses:
+        '200':
+          description: Lista
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dados:
+                    type: array
+                    items: { $ref: '#/components/schemas/Configuracao' }
+
+  /admin/configuracoes/{chave}:
+    patch:
+      tags: [Admin]
+      summary: Atualiza configuração
+      security: [{ SessionAuth: [] }]
+      parameters:
+        - name: chave
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConfiguracaoInput' }
+      responses:
+        '200':
+          description: Atualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Configuracao' }
+
+  /admin/lgpd/exportar/{email}:
+    get:
+      tags: [Admin]
+      summary: Exporta dados de um cliente (LGPD)
+      security: [{ SessionAuth: [] }]
+      parameters:
+        - name: email
+          in: path
+          required: true
+          schema: { type: string, format: email }
+      responses:
+        '200':
+          description: Dados do cliente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  agendamentos:
+                    type: array
+                    items: { $ref: '#/components/schemas/Agendamento' }
+                  feedbacks:
+                    type: array
+                    items: { $ref: '#/components/schemas/Feedback' }
+
+  /admin/lgpd/apagar/{email}:
+    delete:
+      tags: [Admin]
+      summary: Apaga dados de um cliente (LGPD)
+      security: [{ SessionAuth: [] }]
+      parameters:
+        - name: email
+          in: path
+          required: true
+          schema: { type: string, format: email }
+      responses:
+        '200':
+          description: Dados apagados
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  agendamentos_removidos: { type: integer }
+                  feedbacks_removidos: { type: integer }

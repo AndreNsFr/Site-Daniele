@@ -1,0 +1,166 @@
+<section class="admin-header">
+  <div class="container">
+    <div class="header-content">
+      <h1>Feedbacks</h1>
+      <div class="header-actions">
+        <a href="/admin" class="btn btn-outline">← Dashboard</a>
+        <button class="btn btn-primary" id="btn-novo-feedback">Cadastrar Feedback Manual</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="admin-content">
+  <div class="container">
+    <% if (dados && dados.length > 0) { %>
+    <div class="table-container">
+      <table class="admin-table" role="table">
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>Serviço</th>
+            <th>Data Atendimento</th>
+            <th>Nota</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% dados.forEach(f => { %>
+          <tr data-id="<%= f.id %>">
+            <td>
+              <strong><%= f.nome_cliente %></strong>
+            </td>
+            <td><%= f.servico_nome || '—' %></td>
+            <td><%= f.data_agendamento || '—' %></td>
+            <td>
+              <div class="rating-display">
+                <% for (let i = 1; i <= 5; i++) { %>
+                <svg class="star <%= i <= f.nota ? 'filled' : '' %>" viewBox="0 0 24 24" fill="<%= i <= f.nota ? 'currentColor' : 'none' %>" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                </svg>
+                <% } %>
+                <span class="rating-number"><%= f.nota %></span>
+              </div>
+            </td>
+            <td>
+              <span class="status-badge <%= f.publicado ? 'status-publicado' : 'status-pendente' %>">
+                <%= f.publicado ? 'Publicado' : 'Pendente' %>
+              </span>
+            </td>
+            <td>
+              <div class="actions-menu">
+                <button class="btn-action" aria-label="Ações para feedback de <%= f.nome_cliente %>">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="12" cy="12" r="1"/>
+                    <circle cx="19" cy="12" r="1"/>
+                    <circle cx="5" cy="12" r="1"/>
+                  </svg>
+                </button>
+                <div class="actions-dropdown" hidden>
+                  <button class="action-item action-view" data-action="view" data-id="<%= f.id %>">Ver completo</button>
+                  <% if (f.publicado) { %>
+                  <button class="action-item action-unpublish" data-action="unpublish" data-id="<%= f.id %>">Despublicar</button>
+                  <% } else { %>
+                  <button class="action-item action-publish" data-action="publish" data-id="<%= f.id %>">Publicar</button>
+                  <% } %>
+                </div>
+              </div>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    
+    <% if (paginacao.total_paginas > 1) { %>
+    <nav class="pagination" aria-label="Paginação dos feedbacks">
+      <% if (paginacao.pagina > 1) { %>
+      <a href="/admin/feedbacks?pagina=<%= paginacao.pagina - 1 %>" class="btn btn-outline">Anterior</a>
+      <% } %>
+      <span class="pagination-info">Página <%= paginacao.pagina %> de <%= paginacao.total_paginas %> (<%= paginacao.total %> total)</span>
+      <% if (paginacao.pagina < paginacao.total_paginas) { %>
+      <a href="/admin/feedbacks?pagina=<%= paginacao.pagina + 1 %>" class="btn btn-outline">Próxima</a>
+      <% } %>
+    </nav>
+    <% } %>
+    <% } else { %>
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+      </svg>
+      <h3>Nenhum feedback cadastrado</h3>
+      <p>Feedbacks podem ser cadastrados manualmente ou enviados pelas clientes após o atendimento.</p>
+    </div>
+    <% } %>
+  </div>
+</section>
+
+<div class="modal" id="feedback-modal" hidden role="dialog" aria-labelledby="feedback-modal-title" aria-modal="true">
+  <div class="modal-overlay"></div>
+  <div class="modal-content modal-lg">
+    <header class="modal-header">
+      <h2 id="feedback-modal-title">Cadastrar Feedback Manual</h2>
+      <button class="modal-close" aria-label="Fechar">&times;</button>
+    </header>
+    <form id="feedback-form" novalidate>
+      <%- include('../partials/csrf') %>
+      <input type="hidden" name="feedback_id" id="feedback-id">
+      
+      <div class="form-group">
+        <label for="feedback-agendamento">Agendamento *</label>
+        <select id="feedback-agendamento" name="agendamento_id" required>
+          <option value="">Selecione um agendamento concluído sem feedback</option>
+        </select>
+      </div>
+      
+      <div class="form-group">
+        <label for="feedback-nome">Nome do cliente *</label>
+        <input type="text" id="feedback-nome" name="nome_cliente" required maxlength="150">
+      </div>
+      
+      <div class="form-group">
+        <label>Nota *</label>
+        <div class="rating-input" role="radiogroup" aria-label="Avaliação de 1 a 5 estrelas">
+          <input type="radio" name="nota" value="1" id="star-1" required><label for="star-1" aria-label="1 estrela">☆</label>
+          <input type="radio" name="nota" value="2" id="star-2"><label for="star-2" aria-label="2 estrelas">☆</label>
+          <input type="radio" name="nota" value="3" id="star-3"><label for="star-3" aria-label="3 estrelas">☆</label>
+          <input type="radio" name="nota" value="4" id="star-4"><label for="star-4" aria-label="4 estrelas">☆</label>
+          <input type="radio" name="nota" value="5" id="star-5"><label for="star-5" aria-label="5 estrelas">☆</label>
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label for="feedback-comentario">Comentário</label>
+        <textarea id="feedback-comentario" name="comentario" rows="4" maxlength="2000" placeholder="Comentário da cliente (opcional)"></textarea>
+      </div>
+      
+      <div class="form-group checkbox-group">
+        <label class="checkbox-label">
+          <input type="checkbox" name="publicado" id="feedback-publicado">
+          <span class="checkmark"></span>
+          Publicar imediatamente
+        </label>
+      </div>
+      
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline modal-close">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="feedback-view-modal" hidden role="dialog" aria-labelledby="feedback-view-title" aria-modal="true">
+  <div class="modal-overlay"></div>
+  <div class="modal-content">
+    <header class="modal-header">
+      <h2 id="feedback-view-title">Detalhes do Feedback</h2>
+      <button class="modal-close" aria-label="Fechar">&times;</button>
+    </header>
+    <div class="feedback-view-content" id="feedback-view-content"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-primary modal-close">Fechar</button>
+    </div>
+  </div>
+</div>

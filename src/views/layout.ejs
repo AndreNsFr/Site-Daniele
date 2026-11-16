@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Studio Daniele Ferreira - Extensão de cílios e lash designer">
+  <title><%= title %></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/public/css/variables.css">
+  <link rel="stylesheet" href="/public/css/reset.css">
+  <link rel="stylesheet" href="/public/css/layout.css">
+  <link rel="stylesheet" href="/public/css/components.css">
+  <link rel="stylesheet" href="/public/css/forms.css">
+  <% if (path.startsWith('/admin')) { %>
+  <link rel="stylesheet" href="/public/css/admin.css">
+  <% } %>
+  <% if (config.GA4_MEASUREMENT_ID) { %>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=<%= config.GA4_MEASUREMENT_ID %>"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', '<%= config.GA4_MEASUREMENT_ID %>');
+  </script>
+  <% } %>
+</head>
+<body>
+  <%- include('partials/header', { path }) %>
+  <main id="main-content">
+    <%- body %>
+  </main>
+  <%- include('partials/footer') %>
+  <script type="module" src="/public/js/main.js"></script>
+  <% if (path.startsWith('/admin')) { %>
+  <script type="module" src="/public/js/admin.js"></script>
+  <% } %>
+  <% if (path.includes('/servicos/') || path === '/agendamentos') { %>
+  <script type="module" src="/public/js/disponibilidade.js"></script>
+  <% } %>
+</body>
+</html>
