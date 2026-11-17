@@ -40,7 +40,13 @@ app.use(addLocals);
 
 // Garantir charset UTF-8 em todas as respostas HTML
 app.use((req, res, next) => {
-  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  const originalSetHeader = res.setHeader;
+  res.setHeader = function(name, value) {
+    if (name.toLowerCase() === 'content-type' && value.startsWith('text/html') && !value.includes('charset')) {
+      value = 'text/html; charset=utf-8';
+    }
+    return originalSetHeader.call(this, name, value);
+  };
   next();
 });
 
