@@ -38,6 +38,12 @@ app.use(csrfMiddleware);
 app.use(csrfToken);
 app.use(addLocals);
 
+// Garantir charset UTF-8 em todas as respostas HTML
+app.use((req, res, next) => {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  next();
+});
+
 app.use('/public', express.static(path.resolve(__dirname, '../public'), { maxAge: '1d', etag: true }));
 
 app.use('/', publicRoutes);
