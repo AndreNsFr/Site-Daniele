@@ -88,6 +88,12 @@ router.get('/servicos', requireAdmin, async (req, res) => {
   res.render('admin/servicos', { title: 'Serviços — Admin', servicos });
 });
 
+router.get('/servicos/:id', requireAdmin, async (req, res) => {
+  const servicoResult = await query('SELECT * FROM servico WHERE id = $1', [parseInt(req.params.id)]);
+  if (servicoResult.rows.length === 0) return res.status(404).json({ erro: 'NAO_ENCONTRADO', mensagem: 'Serviço não encontrado' });
+  res.json(servicoResult.rows[0]);
+});
+
 router.post('/servicos', requireAdmin, validate(servicoSchema), async (req, res) => {
   const servico = await createServico(req.validated);
   res.status(201).json(servico);

@@ -14,12 +14,14 @@ const sessionPool = new Pool({
 
 const PgSession = pgSession(session);
 
-export const sessionMiddleware = session({
-  store: new PgSession({
-    pool: sessionPool,
-    tableName: 'session',
-    createTableIfMissing: true,
-  }),
+const store = new PgSession({
+  pool: sessionPool,
+  tableName: 'session',
+  createTableIfMissing: true,
+});
+
+const sessionMiddleware = session({
+  store,
   secret: config.SESSION_SECRET,
   name: 'connect.sid',
   resave: false,
@@ -31,6 +33,8 @@ export const sessionMiddleware = session({
     maxAge: 1000 * 60 * 60 * 24 * 7, // 7 dias
   },
 });
+
+export { sessionMiddleware, store };
 
 export function requireAdmin(req, res, next) {
   if (req.session && req.session.adminId) {

@@ -148,6 +148,18 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('servico-ativo').checked = servico.ativo;
       document.getElementById('servico-modal-title').textContent = 'Editar Serviço';
     }
+
+    // Novo Serviço button
+    const btnNovoServico = document.getElementById('btn-novo-servico');
+    if (btnNovoServico) {
+      btnNovoServico.addEventListener('click', () => {
+        servicoForm.reset();
+        document.getElementById('servico-id').value = '';
+        document.getElementById('servico-modal-title').textContent = 'Novo Serviço';
+        document.getElementById('servico-ativo').checked = true;
+        openModal('servico-modal');
+      });
+    }
     
     servicoForm.addEventListener('submit', async (e) => {
       e.preventDefault();
