@@ -218,6 +218,11 @@
   padding: var(--space-4);
 }
 
+/* Force hide when hidden attribute is present */
+.modal[hidden] {
+  display: none !important;
+}
+
 .modal-overlay {
   position: absolute;
   inset: 0;
