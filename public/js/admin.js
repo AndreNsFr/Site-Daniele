@@ -45,10 +45,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Modal handling
   const modals = document.querySelectorAll('.modal');
-  
+
+  // Safety: force-hide all modals on page load
+  modals.forEach(m => { m.hidden = true; });
+
   function openModal(modalId) {
     const modal = document.getElementById(modalId);
     if (modal) {
+      console.log('[admin] openModal called for:', modalId, new Error().stack);
       modal.hidden = false;
       document.body.style.overflow = 'hidden';
       const firstInput = modal.querySelector('input, select, textarea');
