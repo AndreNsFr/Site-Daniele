@@ -66,6 +66,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const form = modal.querySelector('form');
     if (form) form.reset();
   }
+
+  // Expose globally for onclick handlers
+  window.closeModal = closeModal;
+  window.openModal = openModal;
   
   // Open modal buttons
   document.querySelectorAll('[data-modal]').forEach(btn => {
