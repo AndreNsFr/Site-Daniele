@@ -142,63 +142,59 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     
     function populateServicoForm(servico) {
-      servicoForm.reset();
-      document.getElementById('servico-id').value = servico.id;
-      document.getElementById('servico-nome').value = servico.nome;
-      document.getElementById('servico-preco').value = servico.preco;
-      document.getElementById('servico-duracao').value = servico.duracao_minutos;
-      document.getElementById('servico-intervalo').value = servico.intervalo_minutos || 15;
-      document.getElementById('servico-descricao').value = servico.descricao || '';
-      document.getElementById('servico-ativo').checked = servico.ativo;
-      document.getElementById('servico-modal-title').textContent = 'Editar Serviço';
-    }
-
-    // Novo Serviço button
-    const btnNovoServico = document.getElementById('btn-novo-servico');
-    if (btnNovoServico) {
-      btnNovoServico.addEventListener('click', () => {
-        servicoForm.reset();
-        document.getElementById('servico-id').value = '';
-        document.getElementById('servico-modal-title').textContent = 'Novo Serviço';
-        document.getElementById('servico-ativo').checked = true;
-        openModal('servico-modal');
-      });
-    }
-    
-    servicoForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-
-      const id = document.getElementById('servico-id').value;
-      const data = {
-        nome: document.getElementById('servico-nome').value,
-        preco: parseFloat(document.getElementById('servico-preco').value),
-        duracao_minutos: parseInt(document.getElementById('servico-duracao').value, 10),
-        intervalo_minutos: parseInt(document.getElementById('servico-intervalo').value, 10) || 15,
-        descricao: document.getElementById('servico-descricao').value,
-        ativo: document.getElementById('servico-ativo').checked
-      };
-
-      try {
-        const url = id ? `/admin/servicos/${id}` : '/admin/servicos';
-        const method = id ? 'PATCH' : 'POST';
-
-        const response = await fetchWithAuth(url, {
-          method,
-          body: JSON.stringify(data)
-        });
-
-        if (response.ok) {
-          closeModal(servicoModal);
-          location.reload();
-        } else {
-          const error = await response.json();
-          showError(error.mensagem || 'Erro ao salvar serviço');
+          servicoForm.reset();
+          document.getElementById('servico-id').value = servico.id;
+          document.getElementById('servico-nome').value = servico.nome;
+          document.getElementById('servico-preco').value = servico.preco;
+          document.getElementById('servico-duracao').value = servico.duracao_minutos;
+          document.getElementById('servico-intervalo').value = servico.intervalo_minutos || 15;
+          document.getElementById('servico-descricao').value = servico.descricao || '';
+          document.getElementById('servico-ativo').checked = servico.ativo;
+          document.getElementById('servico-modal-title').textContent = 'Editar Serviço';
         }
-      } catch (e) {
-        console.error('[admin] Erro ao salvar serviço:', e);
-        showError('Erro ao salvar serviço');
-      }
-    });
+
+        // Novo Serviço button
+        const btnNovoServico = document.getElementById('btn-novo-servico');
+        if (btnNovoServico) {
+          btnNovoServico.addEventListener('click', () => {
+            servicoForm.reset();
+            document.getElementById('servico-id').value = '';
+            document.getElementById('servico-modal-title').textContent = 'Novo Serviço';
+            document.getElementById('servico-ativo').checked = true;
+            openModal('servico-modal');
+          });
+        }
+
+        servicoForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+
+          const id = document.getElementById('servico-id').value;
+          const formData = new FormData(servicoForm);
+
+          // Convert checkbox value to string
+          formData.set('ativo', document.getElementById('servico-ativo').checked ? 'true' : 'false');
+
+          try {
+            const url = id ? `/admin/servicos/${id}` : '/admin/servicos';
+            const method = id ? 'PATCH' : 'POST';
+
+            const response = await fetchWithAuth(url, {
+              method,
+              body: formData
+            });
+
+            if (response.ok) {
+              closeModal(servicoModal);
+              location.reload();
+            } else {
+              const error = await response.json();
+              showError(error.mensagem || 'Erro ao salvar serviço');
+            }
+          } catch (e) {
+            console.error('[admin] Erro ao salvar serviço:', e);
+            showError('Erro ao salvar serviço');
+          }
+        });
   }
   
   // Bloqueio form

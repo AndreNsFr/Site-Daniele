@@ -10,6 +10,7 @@ import { servicoSchema, agendamentoAtualizarSchema, dataBloqueadaSchema, feedbac
 import { validate } from '../middleware/validation.js';
 import { query } from '../config/db.js';
 import { hashPassword, verifyPassword } from '../utils/security.js';
+import { uploadServiceImage, handleUploadError } from '../config/upload.js';
 
 const router = Router();
 
@@ -94,13 +95,21 @@ router.get('/servicos/:id', requireAdmin, async (req, res) => {
   res.json(servicoResult.rows[0]);
 });
 
-router.post('/servicos', requireAdmin, validate(servicoSchema), async (req, res) => {
-  const servico = await createServico(req.validated);
+router.post('/servicos', requireAdmin, uploadServiceImage.single('imagem'), handleUploadError, async (req, res) => {
+  const data = { ...req.body };
+  if (req.file) {
+    data.imagem_url = req.file.filename;
+  }
+  const servico = await createServico(data);
   res.status(201).json(servico);
 });
 
-router.patch('/servicos/:id', requireAdmin, validate(servicoSchema), async (req, res) => {
-  const servico = await updateServico(parseInt(req.params.id), req.validated);
+router.patch('/servicos/:id', requireAdmin, uploadServiceImage.single('imagem'), handleUploadError, async (req, res) => {
+  const data = { ...req.body };
+  if (req.file) {
+    data.imagem_url = req.file.filename;
+  }
+  const servico = await updateServico(parseInt(req.params.id), data);
   if (!servico) return res.status(404).json({ erro: 'NAO_ENCONTRADO', mensagem: 'Serviço não encontrado' });
   res.json(servico);
 });

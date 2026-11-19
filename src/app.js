@@ -51,6 +51,7 @@ app.use((req, res, next) => {
 });
 
 app.use('/public', express.static(path.resolve(__dirname, '../public'), { maxAge: '1d', etag: true }));
+app.use('/uploads', express.static(path.resolve(__dirname, '../public/uploads'), { maxAge: '1d', etag: true }));
 
 app.use('/', publicRoutes);
 
