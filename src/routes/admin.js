@@ -110,13 +110,32 @@ router.post('/servicos', requireAdmin, uploadServiceImage.single('imagem'), hand
 });
 
 router.patch('/servicos/:id', requireAdmin, uploadServiceImage.single('imagem'), handleUploadError, async (req, res) => {
+  console.log('[PATCH /servicos/:id] Início', {
+    id: req.params.id,
+    contentType: req.headers['content-type'],
+    hasFile: !!req.file,
+    file: req.file ? { filename: req.file.filename, originalname: req.file.originalname, size: req.file.size, mimetype: req.file.mimetype } : null,
+    body: req.body
+  });
   const data = { ...req.body };
   if (req.file) {
     data.imagem_url = req.file.filename;
   }
-  const servico = await updateServico(parseInt(req.params.id), data);
-  if (!servico) return res.status(404).json({ erro: 'NAO_ENCONTRADO', mensagem: 'Serviço não encontrado' });
-  res.json(servico);
+  console.log('[PATCH /servicos/:id] Dados para atualização', data);
+  try {
+    const servico = await updateServico(parseInt(req.params.id), data);
+    if (!servico) return res.status(404).json({ erro: 'NAO_ENCONTRADO', mensagem: 'Serviço não encontrado' });
+    console.log('[PATCH /servicos/:id] Sucesso', servico);
+    res.json(servico);
+  } catch (e) {
+    console.error('[PATCH /servicos/:id] Erro', {
+      id: req.params.id,
+      error: e.message,
+      stack: e.stack
+    });
+    if (e.status) return res.status(e.status).json({ erro: e.code, mensagem: e.message });
+    throw e;
+  }
 });
 
 router.delete('/servicos/:id', requireAdmin, async (req, res) => {
