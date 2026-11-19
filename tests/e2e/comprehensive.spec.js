@@ -185,12 +185,67 @@ test.describe('Studio Daniele Ferreira - E2E Tests', () => {
       await page.goto('http://localhost:3000/admin/servicos');
       const firstActionBtn = page.locator('.btn-action').first();
       await firstActionBtn.click();
-      
+
       const deactivateBtn = page.locator('.action-item[data-action="deactivate"]').first();
       if (await deactivateBtn.isVisible()) {
         await deactivateBtn.click();
         await expect(page.locator('.flash-success')).toBeVisible({ timeout: 5000 });
       }
+    });
+
+    test('Cancel button closes modal without saving', async ({ page }) => {
+      await page.goto('http://localhost:3000/admin/servicos');
+      
+      // Open new service modal
+      await page.click('#btn-novo-servico');
+      await expect(page.locator('#servico-modal')).toBeVisible();
+      
+      // Fill some data
+      await page.fill('#servico-nome', 'Serviço Teste Cancelar');
+      await page.fill('#servico-preco', '100.00');
+      
+      // Click cancel
+      await page.click('#btn-cancel-servico');
+      
+      // Modal should be closed
+      await expect(page.locator('#servico-modal')).toBeHidden({ timeout: 5000 });
+      
+      // Service should NOT be in the list
+      await expect(page.locator('text=Serviço Teste Cancelar')).not.toBeVisible();
+    });
+
+    test('No CSP violations on admin pages', async ({ page }) => {
+      const cspErrors = [];
+      page.on('pageerror', error => {
+        if (error.message.includes('Content-Security-Policy') || error.message.includes('script-src-attr')) {
+          cspErrors.push(error.message);
+        }
+      });
+      page.on('console', msg => {
+        if (msg.type() === 'error' && (msg.text().includes('Content-Security-Policy') || msg.text().includes('script-src-attr'))) {
+          cspErrors.push(msg.text());
+        }
+      });
+
+      await page.goto('http://localhost:3000/admin/login');
+      await page.fill('#usuario', 'daniele');
+      await page.fill('#senha', 'mudar123');
+      await page.click('button[type="submit"]');
+      await page.waitForURL(/.*admin/);
+
+      await page.goto('http://localhost:3000/admin/servicos');
+      await page.waitForLoadState('networkidle');
+
+      // Open and close modal - no inline handlers, no CSP violations
+      await page.click('#btn-novo-servico');
+      await expect(page.locator('#servico-modal')).toBeVisible();
+      await page.click('#btn-cancel-servico');
+      await expect(page.locator('#servico-modal')).toBeHidden();
+
+      await page.goto('http://localhost:3000/admin/feedbacks');
+      await page.waitForLoadState('networkidle');
+
+      expect(cspErrors).toEqual([]);
     });
   });
 
