@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, json as jsonParser } from 'express';
 import { requireAdmin } from '../middleware/auth.js';
 import { getDashboardStats, listAgendamentos, atualizarAgendamento } from '../services/appointmentService.js';
 import { listAllServicos, createServico, updateServico, deleteServico } from '../services/serviceService.js';
@@ -13,6 +13,11 @@ import { hashPassword, verifyPassword } from '../utils/security.js';
 import { uploadServiceImage, handleUploadError } from '../config/upload.js';
 
 const router = Router();
+
+// JSON parser apenas para rotas que precisam (login, feedbacks, configuracoes)
+router.use('/login', jsonParser({ limit: '50mb' }));
+router.use('/feedbacks', jsonParser({ limit: '50mb' }));
+router.use('/configuracoes', jsonParser({ limit: '50mb' }));
 
 // Login
 router.get('/login', (req, res) => {

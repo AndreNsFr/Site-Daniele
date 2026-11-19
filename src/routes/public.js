@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, json as jsonParser } from 'express';
 import { listServicosAtivos, getServicoById } from '../services/serviceService.js';
 import { criarAgendamento, getAgendamentoById } from '../services/appointmentService.js';
 import { listFeedbacksPublicados } from '../services/feedbackService.js';
@@ -27,7 +27,7 @@ router.get('/servicos/:id', async (req, res) => {
   res.render('servicos/detalhe', { title: `${servico.nome} — Studio Daniele Ferreira`, servico });
 });
 
-router.post('/agendamentos', validate(agendamentoCriarSchema), async (req, res) => {
+router.post('/agendamentos', jsonParser({ limit: '50mb' }), validate(agendamentoCriarSchema), async (req, res) => {
   try {
     const agendamento = await criarAgendamento(req.validated);
     // Envia email de confirmação (não bloqueia resposta)
