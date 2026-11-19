@@ -115,7 +115,8 @@ router.patch('/servicos/:id', requireAdmin, uploadServiceImage.single('imagem'),
     contentType: req.headers['content-type'],
     hasFile: !!req.file,
     file: req.file ? { filename: req.file.filename, originalname: req.file.originalname, size: req.file.size, mimetype: req.file.mimetype } : null,
-    body: req.body
+    body: req.body,
+    bodyKeys: req.body ? Object.keys(req.body) : []
   });
   const data = { ...req.body };
   if (req.file) {
