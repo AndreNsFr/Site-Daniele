@@ -165,6 +165,12 @@ document.addEventListener('DOMContentLoaded', () => {
           });
         }
 
+        // Cancel button in servico modal
+        const btnCancelServico = servicoModal?.querySelector('.modal-close');
+        if (btnCancelServico) {
+          btnCancelServico.addEventListener('click', () => closeModal(servicoModal));
+        }
+
         servicoForm.addEventListener('submit', async (e) => {
           e.preventDefault();
 
