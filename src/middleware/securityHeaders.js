@@ -11,6 +11,9 @@ export const securityHeaders = helmet({
         config.GA4_MEASUREMENT_ID ? "https://www.googletagmanager.com" : null,
         config.GA4_MEASUREMENT_ID ? "https://www.google-analytics.com" : null,
       ].filter(Boolean),
+      scriptSrcAttr: [
+        "'sha256-xfbXm1VURvOiuvKR/t2keSOwi6WyaLK2FpX0mPKY2uI='"
+      ],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
       imgSrc: ["'self'", "data:", "https:"],
