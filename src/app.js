@@ -29,7 +29,22 @@ app.use(expressLayouts);
 
 app.use(securityHeaders);
 app.use(compression());
-app.use(express.json({ limit: '50mb' }));
+
+// Debug: log content type for all requests to diagnose JSON_INVALIDO
+app.use((req, res, next) => {
+  const ct = req.headers['content-type'];
+  if (ct) {
+    console.log(`[REQUEST] ${req.method} ${req.path} Content-Type: ${ct}`);
+  }
+  next();
+});
+
+app.use(express.json({
+  limit: '50mb',
+  verify: (req, res, buf) => {
+    req.rawBody = buf.toString();
+  }
+}));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 app.use(cookieParser());
 app.use(sessionMiddleware);

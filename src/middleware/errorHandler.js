@@ -36,6 +36,12 @@ export function errorHandler(err, req, res, next) {
 
   // Erro de sintaxe JSON
   if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    console.error('[JSON PARSE ERROR]', {
+      path: req.path,
+      method: req.method,
+      contentType: req.headers['content-type'],
+      rawBody: req.rawBody ? req.rawBody.substring(0, 1000) : 'N/A',
+    });
     return res.status(400).json({
       erro: 'JSON_INVALIDO',
       mensagem: 'Corpo da requisição inválido',
