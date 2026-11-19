@@ -1,5 +1,6 @@
 // Admin JavaScript
 document.addEventListener('DOMContentLoaded', () => {
+
   // Helper to get CSRF token from meta tag
   function getCsrfToken() {
     const meta = document.querySelector('meta[name="csrf-token"]');
@@ -9,10 +10,15 @@ document.addEventListener('DOMContentLoaded', () => {
   // Helper for fetch with CSRF and error handling
   async function fetchWithAuth(url, options = {}) {
     const headers = {
-      'Content-Type': 'application/json',
       'X-CSRF-Token': getCsrfToken(),
       ...options.headers,
     };
+    // Se o body é FormData, não define Content-Type (o navegador define multipart/form-data com boundary automaticamente)
+    if (options.body instanceof FormData) {
+      delete headers['Content-Type'];
+    } else {
+      headers['Content-Type'] = 'application/json';
+    }
     const response = await fetch(url, {
       ...options,
       headers,
@@ -47,13 +53,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const modals = document.querySelectorAll('.modal');
 
   // Safety: force-hide all modals on page load
-  modals.forEach(m => { m.hidden = true; });
+  modals.forEach(m => { m.style.display = "none"; console.log(m) });
 
   function openModal(modalId) {
     const modal = document.getElementById(modalId);
     if (modal) {
       console.log('[admin] openModal called for:', modalId, new Error().stack);
-      modal.hidden = false;
+      modal.style.display = "flex";
       document.body.style.overflow = 'hidden';
       const firstInput = modal.querySelector('input, select, textarea');
       if (firstInput) setTimeout(() => firstInput.focus(), 100);
@@ -61,7 +67,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   
   function closeModal(modal) {
-    modal.hidden = true;
+    //    modal.style.display = "none";
+    modal.style.display = "none"
     document.body.style.overflow = '';
     const form = modal.querySelector('form');
     if (form) form.reset();
@@ -172,6 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Cancel button in servico modal
         const btnCancelServico = document.getElementById('btn-cancel-servico');
         if (btnCancelServico) {
+          // alert("AAAAAAAAAAAAAAAAAAAAAAAAAIIIIIIII")
           btnCancelServico.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
