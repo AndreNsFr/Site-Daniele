@@ -6,7 +6,6 @@ async function seed() {
   try {
     await transaction(async (client) => {
       // Admin
-      if (!config.ADMIN_PASS) throw new Error('Defina ADMIN_PASS no .env antes de rodar o seed');
       const hash = await bcrypt.hash(config.ADMIN_PASS, 12);
       await client.query(
         `INSERT INTO usuario_admin (usuario, senha_hash) VALUES ($1, $2)
