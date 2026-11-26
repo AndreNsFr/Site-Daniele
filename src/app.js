@@ -1,5 +1,5 @@
 import express from 'express';
-import 'express-async-errors';
+import './middleware/asyncErrors.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import cookieParser from 'cookie-parser';
