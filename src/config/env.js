@@ -13,7 +13,7 @@ const envSchema = z.object({
   SMTP_PASS: z.string().optional(),
   EMAIL_REMETENTE: z.string().email().optional(),
   ADMIN_USER: z.string().min(1).default('daniele'),
-  ADMIN_PASS: z.string().min(8, 'ADMIN_PASS deve ter pelo menos 8 caracteres').default('mudar123'),
+  ADMIN_PASS: z.string().min(8, 'ADMIN_PASS deve ter pelo menos 8 caracteres').optional(),
   GA4_MEASUREMENT_ID: z.string().optional(),
 });
 

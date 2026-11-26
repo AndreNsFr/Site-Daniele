@@ -1,23 +1,28 @@
 import { Router, json as jsonParser } from 'express';
 import { requireAdmin } from '../middleware/auth.js';
-import { getDashboardStats, listAgendamentos, atualizarAgendamento } from '../services/appointmentService.js';
+import { getDashboardStats, listAgendamentos, atualizarAgendamento, getAgendamentoById } from '../services/appointmentService.js';
 import { listAllServicos, createServico, updateServico, deleteServico } from '../services/serviceService.js';
 import { listDatasBloqueadas, createDataBloqueada, deleteDataBloqueada } from '../services/dataBloqueadaService.js';
-import { listAllFeedbacks, createFeedback, updateFeedbackPublicado } from '../services/feedbackService.js';
-import { getAllConfiguracoes, updateConfiguracao } from '../services/settingsService.js';
+import { listAllFeedbacks, createFeedback, updateFeedbackPublicado, getFeedbackById } from '../services/feedbackService.js';
+import { updateConfiguracao } from '../services/settingsService.js';
 import { exportarDadosCliente, apagarDadosCliente } from '../services/lgpdService.js';
 import { servicoSchema, agendamentoAtualizarSchema, dataBloqueadaSchema, feedbackSchema, configuracaoSchema, loginSchema } from '../middleware/validation.js';
 import { validate } from '../middleware/validation.js';
 import { query } from '../config/db.js';
-import { hashPassword, verifyPassword } from '../utils/security.js';
+import { verifyPassword } from '../utils/security.js';
 import { uploadServiceImage, handleUploadError } from '../config/upload.js';
+import { getPaginationParams } from '../utils/pagination.js';
 
 const router = Router();
 
-// JSON parser apenas para rotas que precisam (login, feedbacks, configuracoes)
-router.use('/login', jsonParser({ limit: '50mb' }));
-router.use('/feedbacks', jsonParser({ limit: '50mb' }));
-router.use('/configuracoes', jsonParser({ limit: '50mb' }));
+// JSON parser apenas para rotas que precisam (login, agendamentos, servicos, horarios, feedbacks, configuracoes)
+const json = jsonParser({ limit: '100kb' });
+router.use('/login', json);
+router.use('/agendamentos', json);
+router.use('/servicos', json);
+router.use('/horarios', json);
+router.use('/feedbacks', json);
+router.use('/configuracoes', json);
 
 // Login
 router.get('/login', (req, res) => {
@@ -25,25 +30,37 @@ router.get('/login', (req, res) => {
   res.render('admin/login', { title: 'Login Admin' });
 });
 
-router.post('/login', validate(loginSchema), async (req, res) => {
-  const { usuario, senha } = req.validated;
+router.post('/login', async (req, res) => {
+  const result = loginSchema.safeParse(req.body);
+  if (!result.success) {
+    if (req.accepts('html')) {
+      return res.status(400).render('admin/login', {
+        title: 'Login Admin',
+        messages: { error: 'Preencha usuário e senha' }
+      });
+    }
+    return res.status(400).json({ erro: 'VALIDACAO', mensagem: 'Dados de entrada inválidos', detalhes: result.error.flatten().fieldErrors });
+  }
+
+  const { usuario, senha } = result.data;
   const adminResult = await query('SELECT * FROM usuario_admin WHERE usuario = $1', [usuario]);
   const admin = adminResult.rows[0];
-  
+
   if (!admin || !(await verifyPassword(senha, admin.senha_hash))) {
     if (req.accepts('html')) {
-      return res.status(401).render('admin/login', { 
-        title: 'Login Admin', 
+      return res.status(401).render('admin/login', {
+        title: 'Login Admin',
         messages: { error: 'Usuário ou senha incorretos' }
       });
     }
     return res.status(401).json({ erro: 'CREDENCIAIS_INVALIDAS', mensagem: 'Usuário ou senha incorretos' });
   }
-  
+
+  await new Promise((resolve, reject) => req.session.regenerate(err => (err ? reject(err) : resolve())));
   req.session.adminId = admin.id;
   req.session.usuario = admin.usuario;
   await query('UPDATE usuario_admin SET ultimo_login = NOW() WHERE id = $1', [admin.id]);
-  
+
   if (req.accepts('html')) {
     return res.redirect('/admin');
   }
@@ -54,6 +71,7 @@ router.post('/logout', (req, res) => {
   req.session.destroy(err => {
     if (err) return res.status(500).json({ erro: 'LOGOUT_FAILED', mensagem: 'Erro ao fazer logout' });
     res.clearCookie('connect.sid');
+    if (req.accepts('html')) return res.redirect('/admin/login');
     res.json({ ok: true });
   });
 });
@@ -66,14 +84,28 @@ router.get('/', requireAdmin, async (req, res) => {
 
 // Agendamentos
 router.get('/agendamentos', requireAdmin, async (req, res) => {
-  const { status, data_inicio, data_fim, servico_id, pagina = 1, por_pagina = 20 } = req.query;
-  const result = await listAgendamentos({ status, dataInicio: data_inicio, dataFim: data_fim, servicoId: servico_id ? parseInt(servico_id) : null, pagina: parseInt(pagina), porPagina: parseInt(por_pagina) });
+  const { status, data_inicio, data_fim, servico_id } = req.query;
+  const { pagina, porPagina } = getPaginationParams(req.query);
+  const result = await listAgendamentos({
+    status: status || null,
+    dataInicio: data_inicio || null,
+    dataFim: data_fim || null,
+    servicoId: parseInt(servico_id) || null,
+    pagina,
+    porPagina,
+  });
   const servicosResult = await query('SELECT id, nome FROM servico WHERE ativo = true ORDER BY nome');
-  
+
   if (req.accepts('json') && !req.accepts('html')) {
     return res.json(result);
   }
   res.render('admin/agendamentos', { title: 'Agendamentos — Admin', ...result, servicos: servicosResult.rows, filtros: req.query });
+});
+
+router.get('/agendamentos/:id', requireAdmin, async (req, res) => {
+  const agendamento = await getAgendamentoById(parseInt(req.params.id));
+  if (!agendamento) return res.status(404).json({ erro: 'NAO_ENCONTRADO', mensagem: 'Agendamento não encontrado' });
+  res.json(agendamento);
 });
 
 router.patch('/agendamentos/:id', requireAdmin, validate(agendamentoAtualizarSchema), async (req, res) => {
@@ -100,8 +132,8 @@ router.get('/servicos/:id', requireAdmin, async (req, res) => {
   res.json(servicoResult.rows[0]);
 });
 
-router.post('/servicos', requireAdmin, uploadServiceImage.single('imagem'), handleUploadError, async (req, res) => {
-  const data = { ...req.body };
+router.post('/servicos', requireAdmin, uploadServiceImage.single('imagem'), handleUploadError, validate(servicoSchema), async (req, res) => {
+  const data = { ...req.validated };
   if (req.file) {
     data.imagem_url = req.file.filename;
   }
@@ -109,34 +141,14 @@ router.post('/servicos', requireAdmin, uploadServiceImage.single('imagem'), hand
   res.status(201).json(servico);
 });
 
-router.patch('/servicos/:id', requireAdmin, uploadServiceImage.single('imagem'), handleUploadError, async (req, res) => {
-  console.log('[PATCH /servicos/:id] Início', {
-    id: req.params.id,
-    contentType: req.headers['content-type'],
-    hasFile: !!req.file,
-    file: req.file ? { filename: req.file.filename, originalname: req.file.originalname, size: req.file.size, mimetype: req.file.mimetype } : null,
-    body: req.body,
-    bodyKeys: req.body ? Object.keys(req.body) : []
-  });
-  const data = { ...req.body };
+router.patch('/servicos/:id', requireAdmin, uploadServiceImage.single('imagem'), handleUploadError, validate(servicoSchema.partial()), async (req, res) => {
+  const data = { ...req.validated };
   if (req.file) {
     data.imagem_url = req.file.filename;
   }
-  console.log('[PATCH /servicos/:id] Dados para atualização', data);
-  try {
-    const servico = await updateServico(parseInt(req.params.id), data);
-    if (!servico) return res.status(404).json({ erro: 'NAO_ENCONTRADO', mensagem: 'Serviço não encontrado' });
-    console.log('[PATCH /servicos/:id] Sucesso', servico);
-    res.json(servico);
-  } catch (e) {
-    console.error('[PATCH /servicos/:id] Erro', {
-      id: req.params.id,
-      error: e.message,
-      stack: e.stack
-    });
-    if (e.status) return res.status(e.status).json({ erro: e.code, mensagem: e.message });
-    throw e;
-  }
+  const servico = await updateServico(parseInt(req.params.id), data);
+  if (!servico) return res.status(404).json({ erro: 'NAO_ENCONTRADO', mensagem: 'Serviço não encontrado' });
+  res.json(servico);
 });
 
 router.delete('/servicos/:id', requireAdmin, async (req, res) => {
@@ -165,9 +177,16 @@ router.delete('/horarios/bloqueados/:id', requireAdmin, async (req, res) => {
 
 // Feedbacks
 router.get('/feedbacks', requireAdmin, async (req, res) => {
-  const result = await listAllFeedbacks({ pagina: parseInt(req.query.pagina) || 1, porPagina: parseInt(req.query.por_pagina) || 20 });
+  const { pagina, porPagina } = getPaginationParams(req.query);
+  const result = await listAllFeedbacks({ pagina, porPagina });
   if (req.accepts('json') && !req.accepts('html')) return res.json(result);
   res.render('admin/feedbacks', { title: 'Feedbacks — Admin', ...result });
+});
+
+router.get('/feedbacks/:id', requireAdmin, async (req, res) => {
+  const feedback = await getFeedbackById(parseInt(req.params.id));
+  if (!feedback) return res.status(404).json({ erro: 'NAO_ENCONTRADO', mensagem: 'Feedback não encontrado' });
+  res.json(feedback);
 });
 
 router.post('/feedbacks', requireAdmin, validate(feedbackSchema), async (req, res) => {
@@ -176,7 +195,7 @@ router.post('/feedbacks', requireAdmin, validate(feedbackSchema), async (req, re
 });
 
 router.patch('/feedbacks/:id/publicar', requireAdmin, async (req, res) => {
-  const { publicado } = req.body;
+  const { publicado } = req.body || {};
   if (typeof publicado !== 'boolean') return res.status(400).json({ erro: 'VALIDACAO', mensagem: 'Campo "publicado" deve ser booleano' });
   const feedback = await updateFeedbackPublicado(parseInt(req.params.id), publicado);
   if (!feedback) return res.status(404).json({ erro: 'NAO_ENCONTRADO', mensagem: 'Feedback não encontrado' });
@@ -185,9 +204,9 @@ router.patch('/feedbacks/:id/publicar', requireAdmin, async (req, res) => {
 
 // Configurações
 router.get('/configuracoes', requireAdmin, async (req, res) => {
-  const configuracoes = await getAllConfiguracoes();
+  const { email_smtp_senha, ...configuracoes } = res.locals.config;
   if (req.accepts('json') && !req.accepts('html')) return res.json({ dados: configuracoes });
-  res.render('admin/configuracoes', { title: 'Configurações — Admin', configuracoes });
+  res.render('admin/configuracoes', { title: 'Configurações — Admin' });
 });
 
 router.patch('/configuracoes/:chave', requireAdmin, validate(configuracaoSchema), async (req, res) => {

@@ -26,12 +26,12 @@ export async function exportarDadosCliente(email) {
 }
 
 export async function apagarDadosCliente(email) {
-  const agendamentosResult = await query('DELETE FROM agendamento WHERE email_cliente = $1 RETURNING id', [email]);
   const feedbacksResult = await query(`
     DELETE FROM feedback 
     WHERE agendamento_id IN (SELECT id FROM agendamento WHERE email_cliente = $1)
     RETURNING id
   `, [email]);
+  const agendamentosResult = await query('DELETE FROM agendamento WHERE email_cliente = $1 RETURNING id', [email]);
 
   return {
     agendamentos_removidos: agendamentosResult.rowCount,

@@ -1,5 +1,6 @@
 import { query, transaction } from '../config/db.js';
 import { getSlotsLivres } from './availabilityService.js';
+import { hojeBR } from '../utils/date.js';
 
 export async function criarAgendamento(dados) {
   const { servico_id, nome_cliente, telefone_cliente, email_cliente, data_agendamento, hora_agendamento, observacoes } = dados;
@@ -85,10 +86,10 @@ export async function listAgendamentos({ status, dataInicio, dataFim, servicoId,
 export async function atualizarAgendamento(id, { status, observacoes }) {
   const result = await query(`
     UPDATE agendamento
-    SET status = $2,
+    SET status = $2::varchar,
         observacoes = COALESCE($3, observacoes),
-        cancelado_em = CASE WHEN $2 = 'cancelado' THEN NOW() ELSE cancelado_em END,
-        confirmado_em = CASE WHEN $2 = 'confirmado' AND confirmado_em IS NULL THEN NOW() ELSE confirmado_em END
+        cancelado_em = CASE WHEN $2::varchar = 'cancelado' THEN NOW() ELSE cancelado_em END,
+        confirmado_em = CASE WHEN $2::varchar = 'confirmado' AND confirmado_em IS NULL THEN NOW() ELSE confirmado_em END
     WHERE id = $1
     RETURNING *
   `, [id, status, observacoes]);
@@ -96,8 +97,8 @@ export async function atualizarAgendamento(id, { status, observacoes }) {
 }
 
 export async function getDashboardStats() {
-  const hoje = new Date().toISOString().split('T')[0];
-  const semanaInicio = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  const hoje = hojeBR();
+  const semanaInicio = hojeBR(-6);
 
   const [hojeResult, semanaResult] = await Promise.all([
     query(`
@@ -114,9 +115,9 @@ export async function getDashboardStats() {
         status,
         COUNT(*) as count
       FROM agendamento
-      WHERE data_agendamento >= $1
+      WHERE data_agendamento BETWEEN $1 AND $2
       GROUP BY status
-    `, [semanaInicio]),
+    `, [semanaInicio, hoje]),
   ]);
 
   const porStatus = {};
@@ -131,7 +132,7 @@ export async function getDashboardStats() {
       concluidos: parseInt(hojeResult.rows[0].concluidos, 10),
     },
     semana: {
-      total: porStatus.confirmado + porStatus.cancelado + porStatus.concluido + (porStatus.nao_compareceu || 0),
+      total: Object.values(porStatus).reduce((soma, n) => soma + n, 0),
       por_status: porStatus,
     },
   };

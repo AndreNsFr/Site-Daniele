@@ -12,7 +12,7 @@ vi.mock('../../src/config/db.js', () => ({
 
 describe('availabilityService.getSlotsLivres', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
   });
   
   it('deve retornar slots vazios quando serviço não existe', async () => {
@@ -118,13 +118,12 @@ describe('availabilityService.getSlotsLivres', () => {
         ]
       })
       .mockResolvedValueOnce({ rows: [] }) // bloqueadas
-      .mockResolvedValueOnce({ rows: [{ hora_agendamento: '10:00' }] }); // agendados
+      .mockResolvedValueOnce({ rows: [{ hora_agendamento: '10:00:00', duracao_minutos: 60 }] });
     
     const slots = await getSlotsLivres({ data: '2026-01-15', servicoId: 1, pool: mockPool });
     
-    const slot10h = slots.find(s => s.hora === '10:00');
-    expect(slot10h).toBeDefined();
-    expect(slot10h.disponivel).toBe(false);
+    expect(slots.find(s => s.hora === '09:00').disponivel).toBe(true);
+    expect(slots.find(s => s.hora === '10:15').disponivel).toBe(false);
   });
   
   it('deve bloquear data única', async () => {

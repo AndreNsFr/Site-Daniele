@@ -1,4 +1,5 @@
 import express from 'express';
+import 'express-async-errors';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import cookieParser from 'cookie-parser';
@@ -30,21 +31,12 @@ app.use(expressLayouts);
 app.use(securityHeaders);
 app.use(compression());
 
-// Debug: log content type for all requests to diagnose JSON_INVALIDO
-app.use((req, res, next) => {
-  const ct = req.headers['content-type'];
-  if (ct) {
-    console.log(`[REQUEST] ${req.method} ${req.path} Content-Type: ${ct}`);
-  }
-  next();
-});
-
 app.use(cookieParser());
+app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 app.use(sessionMiddleware);
 app.use(globalLimiter);
 app.use(csrfMiddleware);
 app.use(csrfToken);
-app.use(addLocals);
 
 // Garantir charset UTF-8 em todas as respostas HTML
 app.use((req, res, next) => {
@@ -60,6 +52,8 @@ app.use((req, res, next) => {
 
 app.use('/public', express.static(path.resolve(__dirname, '../public'), { maxAge: '1d', etag: true }));
 app.use('/uploads', express.static(path.resolve(__dirname, '../public/uploads'), { maxAge: '1d', etag: true }));
+
+app.use(addLocals);
 
 app.use('/', publicRoutes);
 

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'url';
 import path from 'path';
 import { sendMail } from '../config/email.js';
 import { query } from '../config/db.js';
+import { formatDateBR } from '../utils/date.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,8 +19,8 @@ export async function enviarConfirmacaoAgendamento(agendamento) {
     nome_cliente: agendamento.nome_cliente,
     servico_nome: servico?.nome || 'Serviço',
     servico_preco: servico?.preco ? Number(servico.preco).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '',
-    data: agendamento.data_agendamento,
-    hora: agendamento.hora_agendamento,
+    data: formatDateBR(agendamento.data_agendamento),
+    hora: String(agendamento.hora_agendamento).slice(0, 5),
     nome_estudio: nomeEstudio,
   });
 

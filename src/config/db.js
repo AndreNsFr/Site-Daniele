@@ -8,6 +8,8 @@ import fs from 'fs';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+pg.types.setTypeParser(pg.types.builtins.DATE, valor => valor);
+
 let db = null;
 let isPostgres = false;
 let sqlJs = null;

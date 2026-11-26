@@ -1,4 +1,5 @@
 import { query } from '../config/db.js';
+import { hojeBR, agoraMinutosBR, parseTimeToMinutes } from '../utils/date.js';
 
 /**
  * @typedef {Object} Slot
@@ -28,7 +29,7 @@ export async function getSlotsLivres({ data, servicoId }) {
     WHERE chave IN (
       'horario_abertura_seg_sex', 'horario_fechamento_seg_sex',
       'horario_abertura_sab', 'horario_fechamento_sab',
-      'horario_abertura_dom', 'intervalo_padrao_minutos'
+      'horario_abertura_dom', 'horario_fechamento_dom', 'intervalo_padrao_minutos'
     )
   `);
   const cfg = Object.fromEntries(configsResult.rows.map(r => [r.chave, r.valor]));
@@ -61,10 +62,8 @@ export async function getSlotsLivres({ data, servicoId }) {
   }
 
   // 5. Remove slots passados (se data == hoje)
-  const agora = new Date();
-  const hojeStr = agora.toISOString().split('T')[0];
-  if (data === hojeStr) {
-    const agoraMinutos = agora.getHours() * 60 + agora.getMinutes();
+  if (data === hojeBR()) {
+    const agoraMinutos = agoraMinutosBR();
     for (const s of slots) {
       const [sh, sm] = s.hora.split(':').map(Number);
       if (sh * 60 + sm <= agoraMinutos) s.disponivel = false;
@@ -84,13 +83,20 @@ export async function getSlotsLivres({ data, servicoId }) {
 
   // 7. Remove agendamentos existentes
   const agendadosResult = await query(`
-    SELECT hora_agendamento FROM agendamento
-    WHERE servico_id = $1 AND data_agendamento = $2
-      AND status IN ('confirmado', 'concluido')
-  `, [servicoId, data]);
-  const ocupados = new Set(agendadosResult.rows.map(r => r.hora_agendamento));
+    SELECT a.hora_agendamento, s.duracao_minutos
+    FROM agendamento a
+    JOIN servico s ON s.id = a.servico_id
+    WHERE a.data_agendamento = $1
+      AND a.status IN ('confirmado', 'concluido')
+  `, [data]);
+  const ocupados = agendadosResult.rows.map(r => {
+    const inicio = parseTimeToMinutes(r.hora_agendamento);
+    return { inicio, fim: inicio + r.duracao_minutos };
+  });
   for (const s of slots) {
-    if (ocupados.has(s.hora)) s.disponivel = false;
+    const inicio = parseTimeToMinutes(s.hora);
+    const fim = inicio + duracao_minutos;
+    if (ocupados.some(o => inicio < o.fim && o.inicio < fim)) s.disponivel = false;
   }
 
   return slots;

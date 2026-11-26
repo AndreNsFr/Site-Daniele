@@ -27,7 +27,7 @@ router.get('/servicos/:id', async (req, res) => {
   res.render('servicos/detalhe', { title: `${servico.nome} — Studio Daniele Ferreira`, servico });
 });
 
-router.post('/agendamentos', jsonParser({ limit: '50mb' }), validate(agendamentoCriarSchema), async (req, res) => {
+router.post('/agendamentos', jsonParser({ limit: '100kb' }), validate(agendamentoCriarSchema), async (req, res) => {
   try {
     const agendamento = await criarAgendamento(req.validated);
     // Envia email de confirmação (não bloqueia resposta)
@@ -49,7 +49,7 @@ router.get('/agendamentos/:id/confirmacao', async (req, res) => {
   res.render('agendamento/confirmacao', { title: 'Confirmação de Agendamento', agendamento });
 });
 
-router.post('/api/disponibilidade', validate(disponibilidadeSchema), async (req, res) => {
+router.post('/api/disponibilidade', jsonParser({ limit: '100kb' }), validate(disponibilidadeSchema), async (req, res) => {
   try {
     const slots = await getSlotsLivres({ data: req.validated.data, servicoId: req.validated.servico_id });
     res.json({ data: req.validated.data, servico_id: req.validated.servico_id, slots });
