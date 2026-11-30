@@ -4,7 +4,7 @@ import { config } from '../config/env.js';
 const csrfProtection = csrf({
   cookie: {
     httpOnly: true,
-    secure: config.NODE_ENV === 'production',
+    secure: config.APP_URL.startsWith('https://'),
     sameSite: 'lax',
   },
 });

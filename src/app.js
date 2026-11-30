@@ -26,6 +26,7 @@ const app = express();
 app.set('view engine', 'ejs');
 app.set('views', path.resolve(__dirname, 'views'));
 app.set('layout', 'layout');
+app.set('trust proxy', 1);
 app.use(expressLayouts);
 
 app.use(securityHeaders);
