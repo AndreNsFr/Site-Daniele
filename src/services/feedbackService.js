@@ -73,6 +73,18 @@ export async function updateFeedbackPublicado(id, publicado) {
   return result.rows[0];
 }
 
+export async function listAgendamentosSemFeedback() {
+  const result = await query(`
+    SELECT a.id, a.nome_cliente, a.data_agendamento, s.nome as servico_nome
+    FROM agendamento a
+    JOIN servico s ON s.id = a.servico_id
+    WHERE a.status = 'concluido'
+      AND NOT EXISTS (SELECT 1 FROM feedback f WHERE f.agendamento_id = a.id)
+    ORDER BY a.data_agendamento DESC
+  `);
+  return result.rows;
+}
+
 export async function checkFeedbackExists(agendamentoId) {
   const result = await query('SELECT 1 FROM feedback WHERE agendamento_id = $1 LIMIT 1', [agendamentoId]);
   return result.rows.length > 0;

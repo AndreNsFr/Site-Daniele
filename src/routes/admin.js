@@ -3,7 +3,7 @@ import { requireAdmin } from '../middleware/auth.js';
 import { getDashboardStats, listAgendamentos, atualizarAgendamento, getAgendamentoById } from '../services/appointmentService.js';
 import { listAllServicos, createServico, updateServico, deleteServico } from '../services/serviceService.js';
 import { listDatasBloqueadas, createDataBloqueada, deleteDataBloqueada } from '../services/dataBloqueadaService.js';
-import { listAllFeedbacks, createFeedback, updateFeedbackPublicado, getFeedbackById } from '../services/feedbackService.js';
+import { listAllFeedbacks, createFeedback, updateFeedbackPublicado, getFeedbackById, listAgendamentosSemFeedback } from '../services/feedbackService.js';
 import { updateConfiguracao } from '../services/settingsService.js';
 import { exportarDadosCliente, apagarDadosCliente } from '../services/lgpdService.js';
 import { servicoSchema, agendamentoAtualizarSchema, dataBloqueadaSchema, feedbackSchema, configuracaoSchema, loginSchema } from '../middleware/validation.js';
@@ -180,7 +180,8 @@ router.get('/feedbacks', requireAdmin, async (req, res) => {
   const { pagina, porPagina } = getPaginationParams(req.query);
   const result = await listAllFeedbacks({ pagina, porPagina });
   if (req.accepts('json') && !req.accepts('html')) return res.json(result);
-  res.render('admin/feedbacks', { title: 'Feedbacks — Admin', ...result });
+  const agendamentosSemFeedback = await listAgendamentosSemFeedback();
+  res.render('admin/feedbacks', { title: 'Feedbacks — Admin', ...result, agendamentosSemFeedback });
 });
 
 router.get('/feedbacks/:id', requireAdmin, async (req, res) => {

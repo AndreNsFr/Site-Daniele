@@ -447,8 +447,27 @@ document.addEventListener('DOMContentLoaded', () => {
   const feedbackModal = document.getElementById('feedback-modal');
   
   if (feedbackForm && feedbackModal) {
+    const btnNovoFeedback = document.getElementById('btn-novo-feedback');
+    if (btnNovoFeedback) {
+      btnNovoFeedback.addEventListener('click', () => {
+        feedbackForm.reset();
+        openModal('feedback-modal');
+      });
+    }
+
+    const feedbackAgendamento = document.getElementById('feedback-agendamento');
+    feedbackAgendamento.addEventListener('change', () => {
+      const opcao = feedbackAgendamento.selectedOptions[0];
+      document.getElementById('feedback-nome').value = opcao?.dataset.nome || '';
+    });
+
     feedbackForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+
+      if (!feedbackForm.checkValidity()) {
+        showError('Preencha agendamento, nome e nota');
+        return;
+      }
       
       const data = {
         agendamento_id: parseInt(document.getElementById('feedback-agendamento').value, 10),

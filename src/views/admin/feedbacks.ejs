@@ -111,6 +111,9 @@
         <label for="feedback-agendamento">Agendamento *</label>
         <select id="feedback-agendamento" name="agendamento_id" required>
           <option value="">Selecione um agendamento concluído sem feedback</option>
+          <% agendamentosSemFeedback.forEach(ag => { %>
+          <option value="<%= ag.id %>" data-nome="<%= ag.nome_cliente %>"><%= ag.nome_cliente %> — <%= ag.servico_nome %> (<%= ag.data_agendamento.split('-').reverse().join('/') %>)</option>
+          <% }) %>
         </select>
       </div>
       
@@ -122,11 +125,11 @@
       <div class="form-group">
         <label>Nota *</label>
         <div class="rating-input" role="radiogroup" aria-label="Avaliação de 1 a 5 estrelas">
-          <input type="radio" name="nota" value="1" id="star-1" required><label for="star-1" aria-label="1 estrela">☆</label>
-          <input type="radio" name="nota" value="2" id="star-2"><label for="star-2" aria-label="2 estrelas">☆</label>
-          <input type="radio" name="nota" value="3" id="star-3"><label for="star-3" aria-label="3 estrelas">☆</label>
-          <input type="radio" name="nota" value="4" id="star-4"><label for="star-4" aria-label="4 estrelas">☆</label>
           <input type="radio" name="nota" value="5" id="star-5"><label for="star-5" aria-label="5 estrelas">☆</label>
+          <input type="radio" name="nota" value="4" id="star-4"><label for="star-4" aria-label="4 estrelas">☆</label>
+          <input type="radio" name="nota" value="3" id="star-3"><label for="star-3" aria-label="3 estrelas">☆</label>
+          <input type="radio" name="nota" value="2" id="star-2"><label for="star-2" aria-label="2 estrelas">☆</label>
+          <input type="radio" name="nota" value="1" id="star-1" required><label for="star-1" aria-label="1 estrela">☆</label>
         </div>
       </div>
       
