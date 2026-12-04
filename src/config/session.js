@@ -28,7 +28,7 @@ const sessionMiddleware = session({
   saveUninitialized: false,
   cookie: {
     httpOnly: true,
-    secure: config.NODE_ENV === 'production',
+    secure: config.APP_URL.startsWith('https://'),
     sameSite: 'lax',
     maxAge: 1000 * 60 * 60 * 24 * 7, // 7 dias
   },

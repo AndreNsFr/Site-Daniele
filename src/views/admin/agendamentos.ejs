@@ -72,8 +72,8 @@
               <small><%= ag.email_cliente %></small>
             </td>
             <td><%= ag.servico_nome %></td>
-            <td><%= ag.data_agendamento %></td>
-            <td><%= ag.hora_agendamento %></td>
+            <td><%= ag.data_agendamento.split('-').reverse().join('/') %></td>
+            <td><%= ag.hora_agendamento.slice(0, 5) %></td>
             <td>
               <span class="status-badge status-<%= ag.status %>"><%= ag.status %></span>
             </td>

@@ -1,4 +1,5 @@
 import bcrypt from 'bcrypt';
+import crypto from 'crypto';
 
 export async function hashPassword(password) {
   return bcrypt.hash(password, 12);

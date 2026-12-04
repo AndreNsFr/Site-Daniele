@@ -7,13 +7,15 @@ const hora24 = z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Hora deve ser HH
 const positiveInt = z.number().int().positive();
 const nonNegativeInt = z.number().int().nonnegative();
 
+const booleanoForm = z.union([z.boolean(), z.enum(['true', 'false']).transform(v => v === 'true')]);
+
 export const servicoSchema = z.object({
   nome: z.string().min(2).max(100),
   descricao: z.string().max(2000).optional(),
-  preco: z.number().positive('Preço deve ser maior que zero'),
-  duracao_minutos: z.number().int().min(15).max(480),
-  intervalo_minutos: z.number().int().min(0).max(60).default(15),
-  ativo: z.boolean().default(true),
+  preco: z.coerce.number({ invalid_type_error: 'Preço inválido' }).positive('Preço deve ser maior que zero'),
+  duracao_minutos: z.coerce.number().int().min(15).max(480),
+  intervalo_minutos: z.coerce.number().int().min(0).max(60).default(15),
+  ativo: booleanoForm.default(true),
 });
 
 export const agendamentoCriarSchema = z.object({

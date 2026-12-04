@@ -124,12 +124,62 @@ document.addEventListener('DOMContentLoaded', () => {
   // Form validation: disable submit if no time selected
   const form = document.getElementById('booking-form');
   if (form && submitBtn) {
-    form.addEventListener('submit', (e) => {
+    function resetSubmitBtn() {
+      submitBtn.disabled = false;
+      submitBtn.querySelector('.btn-text').style.display = '';
+      submitBtn.querySelector('.btn-loading').hidden = true;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
       if (!horaSelect.value || horaSelect.disabled) {
-        e.preventDefault();
+        resetSubmitBtn();
         horaSelect.focus();
         horaSelect.scrollIntoView({ behavior: 'smooth', block: 'center' });
         utils.showToast('Por favor, selecione um horário disponível', 'error');
+        return;
+      }
+
+      if (!form.checkValidity()) {
+        utils.showToast('Preencha todos os campos obrigatórios', 'error');
+        return;
+      }
+
+      const dados = {
+        servico_id: parseInt(servicoId, 10),
+        nome_cliente: form.elements.nome_cliente.value.trim(),
+        telefone_cliente: form.elements.telefone_cliente.value.trim(),
+        email_cliente: form.elements.email_cliente.value.trim(),
+        data_agendamento: dataInput.value,
+        hora_agendamento: horaSelect.value,
+        observacoes: form.elements.observacoes.value.trim()
+      };
+
+      try {
+        const response = await fetch('/agendamentos', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify(dados)
+        });
+        const result = await response.json().catch(() => ({}));
+
+        if (response.ok) {
+          window.location.href = `/agendamentos/${result.id}/confirmacao`;
+          return;
+        }
+
+        const detalhe = Object.values(result.detalhes || {}).flat()[0];
+        utils.showToast(detalhe || result.mensagem || 'Erro ao agendar', 'error');
+        resetSubmitBtn();
+        if (response.status === 409) loadSlots(dataInput.value);
+      } catch (err) {
+        console.error('[disponibilidade] Erro ao agendar:', err);
+        utils.showToast('Erro ao agendar. Tente novamente.', 'error');
+        resetSubmitBtn();
       }
     });
     

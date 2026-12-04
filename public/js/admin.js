@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
   async function fetchWithAuth(url, options = {}) {
     const headers = {
       'X-CSRF-Token': getCsrfToken(),
+      'Accept': 'application/json',
       ...options.headers,
     };
     // Se o body é FormData, não define Content-Type (o navegador define multipart/form-data com boundary automaticamente)
@@ -49,17 +50,39 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function escapeHtml(valor) {
+    return String(valor ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  async function salvarConfiguracoes(entradas) {
+    const responses = await Promise.all(entradas.map(([key, value]) =>
+      fetchWithAuth(`/admin/configuracoes/${key}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ valor: value }),
+      })
+    ));
+    const falhas = responses.filter(r => !r.ok);
+    if (falhas.length > 0) {
+      const error = await falhas[0].json().catch(() => ({}));
+      throw new Error(error.mensagem || 'Erro ao salvar configurações');
+    }
+  }
+
   // Modal handling
   const modals = document.querySelectorAll('.modal');
 
   // Safety: force-hide all modals on page load
-  modals.forEach(m => { m.style.display = "none"; console.log(m) });
+  modals.forEach(m => { m.hidden = true; });
 
   function openModal(modalId) {
     const modal = document.getElementById(modalId);
     if (modal) {
-      console.log('[admin] openModal called for:', modalId, new Error().stack);
-      modal.style.display = "flex";
+      modal.hidden = false;
       document.body.style.overflow = 'hidden';
       const firstInput = modal.querySelector('input, select, textarea');
       if (firstInput) setTimeout(() => firstInput.focus(), 100);
@@ -67,8 +90,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   
   function closeModal(modal) {
-    //    modal.style.display = "none";
-    modal.style.display = "none"
+    modal.hidden = true;
     document.body.style.overflow = '';
     const form = modal.querySelector('form');
     if (form) form.reset();
@@ -245,6 +267,15 @@ document.addEventListener('DOMContentLoaded', () => {
     
     tipoUnico.addEventListener('change', toggleTipo);
     tipoRecorrente.addEventListener('change', toggleTipo);
+
+    const btnNovoBloqueio = document.getElementById('btn-novo-bloqueio');
+    if (btnNovoBloqueio) {
+      btnNovoBloqueio.addEventListener('click', () => {
+        bloqueioForm.reset();
+        toggleTipo();
+        openModal('bloqueio-modal');
+      });
+    }
     
     document.querySelectorAll('.action-item[data-action="delete"]').forEach(btn => {
           btn.addEventListener('click', async () => {
@@ -313,7 +344,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (action === 'edit' || action === 'conclude' || action === 'cancel' || action === 'confirm' || action === 'no-show') {
         fetchWithAuth(`/admin/agendamentos/${id}`)
-          .then(r => r.json())
+          .then(r => r.ok ? r.json() : Promise.reject(new Error('Agendamento não encontrado')))
           .then(ag => {
             if (ag) {
               document.getElementById('edit-id').value = ag.id;
@@ -380,22 +411,22 @@ document.addEventListener('DOMContentLoaded', () => {
     
     if (action === 'view') {
       fetchWithAuth(`/admin/feedbacks/${id}`)
-        .then(r => r.json())
+        .then(r => r.ok ? r.json() : Promise.reject(new Error('Feedback não encontrado')))
         .then(f => {
           const content = document.getElementById('feedback-view-content');
           if (content) {
             content.innerHTML = `
               <dl class="feedback-view">
-                <dt>Cliente</dt><dd>${f.nome_cliente}</dd>
-                <dt>Serviço</dt><dd>${f.servico_nome || '—'}</dd>
-                <dt>Data do atendimento</dt><dd>${f.data_agendamento || '—'}</dd>
+                <dt>Cliente</dt><dd>${escapeHtml(f.nome_cliente)}</dd>
+                <dt>Serviço</dt><dd>${escapeHtml(f.servico_nome || '—')}</dd>
+                <dt>Data do atendimento</dt><dd>${f.data_agendamento ? escapeHtml(f.data_agendamento.split('-').reverse().join('/')) : '—'}</dd>
                 <dt>Nota</dt><dd>
                   <div class="rating-display">
                     ${[1,2,3,4,5].map(i => `<svg class="star ${i <= f.nota ? 'filled' : ''}" viewBox="0 0 24 24" fill="${i <= f.nota ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`).join('')}
-                    <span class="rating-number">${f.nota}</span>
+                    <span class="rating-number">${escapeHtml(f.nota)}</span>
                   </div>
                 </dd>
-                <dt>Comentário</dt><dd>${f.comentario || '(sem comentário)'}</dd>
+                <dt>Comentário</dt><dd>${escapeHtml(f.comentario || '(sem comentário)')}</dd>
                 <dt>Status</dt><dd><span class="status-badge ${f.publicado ? 'status-publicado' : 'status-pendente'}">${f.publicado ? 'Publicado' : 'Pendente'}</span></dd>
                 <dt>Criado em</dt><dd>${new Date(f.criado_em).toLocaleString('pt-BR')}</dd>
                 ${f.publicado_em ? `<dt>Publicado em</dt><dd>${new Date(f.publicado_em).toLocaleString('pt-BR')}</dd>` : ''}
@@ -416,8 +447,27 @@ document.addEventListener('DOMContentLoaded', () => {
   const feedbackModal = document.getElementById('feedback-modal');
   
   if (feedbackForm && feedbackModal) {
+    const btnNovoFeedback = document.getElementById('btn-novo-feedback');
+    if (btnNovoFeedback) {
+      btnNovoFeedback.addEventListener('click', () => {
+        feedbackForm.reset();
+        openModal('feedback-modal');
+      });
+    }
+
+    const feedbackAgendamento = document.getElementById('feedback-agendamento');
+    feedbackAgendamento.addEventListener('change', () => {
+      const opcao = feedbackAgendamento.selectedOptions[0];
+      document.getElementById('feedback-nome').value = opcao?.dataset.nome || '';
+    });
+
     feedbackForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+
+      if (!feedbackForm.checkValidity()) {
+        showError('Preencha agendamento, nome e nota');
+        return;
+      }
       
       const data = {
         agendamento_id: parseInt(document.getElementById('feedback-agendamento').value, 10),
@@ -453,24 +503,14 @@ document.addEventListener('DOMContentLoaded', () => {
     horariosForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       
-      const formData = new FormData(horariosForm);
-      const updates = [];
-      
-      for (const [key, value] of formData.entries()) {
-        if (value !== '') {
-          updates.push(fetchWithAuth(`/admin/configuracoes/${key}`, {
-            method: 'PATCH',
-            body: JSON.stringify({ valor: value }),
-          }));
-        }
-      }
+      const entradas = [...new FormData(horariosForm).entries()].filter(([key]) => key !== '_csrf');
 
       try {
-        await Promise.all(updates);
+        await salvarConfiguracoes(entradas);
         showSuccess('Configurações salvas com sucesso');
       } catch (e) {
         console.error('[admin] Erro ao salvar configurações:', e);
-        showError('Erro ao salvar configurações');
+        showError(e.message || 'Erro ao salvar configurações');
       }
     });
   }
@@ -492,7 +532,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const body = document.getElementById('lgpd-result-body');
         if (body) {
           body.innerHTML = `
-            <pre style="max-height: 400px; overflow: auto;">${JSON.stringify(data, null, 2)}</pre>
+            <pre style="max-height: 400px; overflow: auto;">${escapeHtml(JSON.stringify(data, null, 2))}</pre>
             <p class="form-hint" style="margin-top: 1rem;">Total de agendamentos: ${data.agendamentos?.length || 0} | Feedbacks: ${data.feedbacks?.length || 0}</p>
           `;
         }
@@ -516,6 +556,7 @@ document.addEventListener('DOMContentLoaded', () => {
           method: 'DELETE',
         });
         const data = await response.json();
+        if (!response.ok) throw new Error(data.mensagem || 'Erro ao excluir dados');
 
         const body = document.getElementById('lgpd-result-body');
         if (body) {
@@ -538,24 +579,16 @@ document.querySelectorAll('#config-email-form, #config-ga4-form, #config-studio-
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
 
-      const formData = new FormData(form);
-      const updates = [];
-
-      for (const [key, value] of formData.entries()) {
-        if (key === '_csrf') continue;
-        if (key === 'email_smtp_senha' && !value) continue;
-        updates.push(fetchWithAuth(`/admin/configuracoes/${key}`, {
-          method: 'PATCH',
-          body: JSON.stringify({ valor: value }),
-        }));
-      }
+      const entradas = [...new FormData(form).entries()]
+        .filter(([key]) => key !== '_csrf')
+        .filter(([key, value]) => !(key === 'email_smtp_senha' && !value));
 
       try {
-        await Promise.all(updates);
+        await salvarConfiguracoes(entradas);
         showSuccess('Configurações salvas com sucesso');
       } catch (e) {
         console.error('[admin] Erro ao salvar configurações:', e);
-        showError('Erro ao salvar configurações');
+        showError(e.message || 'Erro ao salvar configurações');
       }
     });
   });

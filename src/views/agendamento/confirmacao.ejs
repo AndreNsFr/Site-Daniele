@@ -28,11 +28,11 @@
         </div>
         <div class="detail-row">
           <dt>Data</dt>
-          <dd><%= agendamento.data_agendamento %> (<%= agendamento.data_agendamento %>)</dd>
+          <dd><%= agendamento.data_agendamento.split('-').reverse().join('/') %></dd>
         </div>
         <div class="detail-row">
           <dt>Horário</dt>
-          <dd><%= agendamento.hora_agendamento %></dd>
+          <dd><%= agendamento.hora_agendamento.slice(0, 5) %></dd>
         </div>
         <div class="detail-row">
           <dt>Duração</dt>

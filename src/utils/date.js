@@ -20,14 +20,24 @@ export function addDays(date, days) {
   return d.toISOString().split('T')[0];
 }
 
+const FUSO_ESTUDIO = 'America/Sao_Paulo';
+
+export function hojeBR(deslocamentoDias = 0) {
+  const d = new Date(Date.now() + deslocamentoDias * 24 * 60 * 60 * 1000);
+  return d.toLocaleDateString('en-CA', { timeZone: FUSO_ESTUDIO });
+}
+
+export function agoraMinutosBR() {
+  const [h, m] = new Date().toLocaleTimeString('pt-BR', { timeZone: FUSO_ESTUDIO, hour: '2-digit', minute: '2-digit', hour12: false }).split(':').map(Number);
+  return h * 60 + m;
+}
+
 export function isPastDate(date) {
-  const today = new Date().toISOString().split('T')[0];
-  return date < today;
+  return date < hojeBR();
 }
 
 export function isToday(date) {
-  const today = new Date().toISOString().split('T')[0];
-  return date === today;
+  return date === hojeBR();
 }
 
 export function parseTimeToMinutes(time) {
